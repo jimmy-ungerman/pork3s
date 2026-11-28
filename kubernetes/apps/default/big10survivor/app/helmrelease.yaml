@@ -4,7 +4,15 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: big10survivor
+  labels:
+    # Opt out of the cluster-wide automatic rollback (see flux-instance patches).
+    # 1.16 moves season status into new SQLite tables that 1.15 does not read. To downgrade,
+    # stop the app and restore /app/data/big10survivor.db.pre-seasons.bak first.
+    pork3s.io/auto-rollback: "false"
 spec:
+  upgrade:
+    strategy:
+      name: RetryOnFailure
   interval: 1h
   chartRef:
     kind: OCIRepository
