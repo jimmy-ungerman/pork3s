@@ -9,3 +9,10 @@ spec:
     kind: OCIRepository
     name: plugin-barman-cloud
   interval: 1h
+  values:
+    replicaCount: 2
+    resources:
+      requests:
+        cpu: 10m
+      limits:
+        memory: 128Mi
