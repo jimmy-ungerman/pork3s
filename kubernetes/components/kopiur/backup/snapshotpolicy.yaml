@@ -32,5 +32,6 @@ spec:
   verification:
     quick:
       schedule:
-        cron: H 3 * * *
+        cron: H 6 * * *
+        jitter: 6h
   volumeSnapshotClassName: ${KOPIUR_SNAPSHOTCLASS:=csi-ceph-blockpool}
