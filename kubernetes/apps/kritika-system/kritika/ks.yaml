@@ -6,7 +6,7 @@ metadata:
   name: kritika-database
 spec:
   dependsOn:
-    - name: cloudnative-pg
+    - name: plugin-barman-cloud
       namespace: cnpg-system
   healthChecks:
     - apiVersion: postgresql.cnpg.io/v1

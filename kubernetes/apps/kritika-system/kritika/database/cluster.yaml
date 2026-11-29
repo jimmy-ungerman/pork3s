@@ -29,6 +29,12 @@ spec:
           - /usr/share/postgresql/18/
     shared_preload_libraries:
       - vchord
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: kritika-postgres
+        serverName: kritika-postgres
   storage:
     size: 10Gi
     storageClass: ceph-block
