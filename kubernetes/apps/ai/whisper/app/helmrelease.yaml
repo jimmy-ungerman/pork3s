@@ -1,0 +1,88 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: whisper
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: whisper
+  interval: 1h
+  timeout: 10m
+  values:
+    defaultPodOptions:
+      # Same AI node as vLLM; speech-to-text runs on its CPU cores, leaving the GPU to the LLM
+      nodeSelector:
+        node.kubernetes.io/ai: "true"
+      tolerations:
+        - key: ai
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+
+    controllers:
+      whisper:
+        forceRename: whisper
+        containers:
+          app:
+            image:
+              repository: docker.io/rhasspy/wyoming-whisper
+              tag: 3.9.1@sha256:ac3fdbdb4d6d7c5899634a63cfe4bac78634d27c7a1b061b2bb5d8f1054853b5
+            args:
+              - --model
+              - small-int8
+              - --language
+              - en
+              - --uri
+              - tcp://0.0.0.0:10300
+              - --data-dir
+              - /data
+              - --download-dir
+              - /data
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 10300
+                  periodSeconds: 10
+                  failureThreshold: 60 # First start downloads the model
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
+              limits:
+                memory: 4Gi
+
+    service:
+      app:
+        forceRename: whisper
+        controller: whisper
+        primary: true
+        ports:
+          wyoming:
+            port: *port
+
+    persistence:
+      data:
+        type: hostPath
+        hostPath: /var/lib/ai-models/whisper # Shares the AI node's model disk so restarts skip the download
+        hostPathType: DirectoryOrCreate
+        globalMounts:
+          - path: /data

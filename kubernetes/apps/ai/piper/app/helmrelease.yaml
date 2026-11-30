@@ -1,0 +1,85 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: piper
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: piper
+  interval: 1h
+  timeout: 10m
+  values:
+    defaultPodOptions:
+      nodeSelector:
+        node.kubernetes.io/ai: "true"
+      tolerations:
+        - key: ai
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+
+    controllers:
+      piper:
+        forceRename: piper
+        containers:
+          app:
+            image:
+              repository: docker.io/rhasspy/wyoming-piper
+              tag: 2.5.4@sha256:333622ab9e4bcd00c80a37219b90a1a9d6aa3fd1ad34e0a6e3bddd36ee999efd
+            args:
+              - --voice
+              - en_US-lessac-medium
+              - --uri
+              - tcp://0.0.0.0:10200
+              - --data-dir
+              - /data
+              - --download-dir
+              - /data
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 10200
+                  periodSeconds: 10
+                  failureThreshold: 60 # First start downloads the voice
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: *port
+                  periodSeconds: 10
+            resources:
+              requests:
+                cpu: 200m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+
+    service:
+      app:
+        forceRename: piper
+        controller: piper
+        primary: true
+        ports:
+          wyoming:
+            port: *port
+
+    persistence:
+      data:
+        type: hostPath
+        hostPath: /var/lib/ai-models/piper
+        hostPathType: DirectoryOrCreate
+        globalMounts:
+          - path: /data
