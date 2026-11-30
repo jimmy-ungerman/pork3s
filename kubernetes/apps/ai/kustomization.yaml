@@ -12,4 +12,6 @@ resources:
   - ./namespace.yaml
   - ./litellm/ks.yaml
   - ./open-webui/ks.yaml
+  - ./piper/ks.yaml
   - ./vllm/ks.yaml
+  - ./whisper/ks.yaml
