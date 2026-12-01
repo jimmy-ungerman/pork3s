@@ -27,3 +27,4 @@ resources:
   - ./sonarr/ks.yaml
   - ./staubscraper/ks.yaml
   - ./sure/ks.yaml
+  - ./unifi-mcp/ks.yaml
