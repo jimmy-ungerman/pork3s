@@ -23,7 +23,7 @@ spec:
             env:
               MEMINI_EMBED_BASE_URL: http://embeddings.default.svc.cluster.local:8080/v1
               MEMINI_EMBED_MODEL: BAAI/bge-m3
-              # Must equal what the model serves: a mismatch corrupts the store instead of failing
+              # Wrong-width responses are rejected; changing this on an existing store needs export/import into a fresh one
               MEMINI_EMBED_DIMS: "1024"
               # TEI accepts 32 inputs per request by default
               MEMINI_EMBED_MAX_BATCH: "16"

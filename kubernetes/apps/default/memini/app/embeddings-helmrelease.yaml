@@ -27,6 +27,10 @@ spec:
             args:
               - --model-id
               - BAAI/bge-m3 # 1024 dimensions; memini MEMINI_EMBED_DIMS must match
+              - --revision
+              - 5617a9f61b028005a4858fdac845db406aefb181 # Pinned weights: a new revision needs a re-embed
+              - --max-batch-tokens
+              - "4096" # Bounds CPU warmup memory; inputs past it are truncated (memini caps items near this)
               - --port
               - "8080"
               - --huggingface-hub-cache
