@@ -43,7 +43,7 @@ spec:
                 valueFrom:
                   secretKeyRef:
                     name: litellm-secret
-                    key: LITELLM_MASTER_KEY # TODO: swap for a dedicated LiteLLM virtual key
+                    key: OPEN_WEBUI_API_KEY # LiteLLM virtual key limited to the two qwen models
               DEFAULT_MODELS: qwen3.6-35b-a3b
               # Titles, tags and follow-ups would burn thinking tokens on the default model
               TASK_MODEL_EXTERNAL: qwen3.6-35b-a3b-instant
