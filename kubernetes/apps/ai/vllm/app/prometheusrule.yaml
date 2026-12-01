@@ -1,0 +1,62 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vllm-rules
+spec:
+  groups:
+    - name: vllm.rules
+      rules:
+        - alert: VllmUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="ai", deployment="vllm"} == 0
+          for: 30m # A normal restart loads the model for several minutes (startup probe allows 60)
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              vLLM has had no ready pod for 30 minutes; Open WebUI, opencode and Home Assistant Assist have no model
+
+        - alert: VllmMetricsDown
+          expr: up{job="vllm"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              vLLM metrics are not being scraped
+
+        - alert: VllmRequestsQueued
+          expr: avg_over_time(vllm:num_requests_waiting{job="vllm"}[10m]) > 4
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              vLLM has had requests waiting for 10 minutes; the model is saturated
+
+        - alert: VllmKvCacheNearlyFull
+          expr: vllm:kv_cache_usage_perc{job="vllm"} > 0.9
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              vLLM KV cache is over 90% full; long requests will queue or be preempted (raise --gpu-memory-utilization)
+
+        - alert: VllmPreemptions
+          expr: increase(vllm:num_preemptions_total{job="vllm"}[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              vLLM is preempting running requests because the KV cache is exhausted
+
+        - alert: AiGpuTemperatureHigh
+          expr: DCGM_FI_DEV_GPU_TEMP_CELSIUS{hostname="iroh"} > 85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              The GPU on {{ $labels.hostname }} has been above 85C for 10 minutes
