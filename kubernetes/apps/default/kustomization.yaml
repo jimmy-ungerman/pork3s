@@ -12,7 +12,6 @@ resources:
   - ./bazarr/ks.yaml
   - ./big10survivor/ks.yaml
   - ./cleanrr/ks.yaml
-  - ./embeddings/ks.yaml
   - ./home-assistant/ks.yaml
   - ./jellyfin/ks.yaml
   - ./karakeep/ks.yaml

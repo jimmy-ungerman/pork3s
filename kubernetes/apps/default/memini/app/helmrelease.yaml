@@ -8,6 +8,8 @@ spec:
   chartRef:
     kind: OCIRepository
     name: memini
+  dependsOn:
+    - name: embeddings
   interval: 1h
   values:
     controllers:

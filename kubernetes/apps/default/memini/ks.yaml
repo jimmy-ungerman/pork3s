@@ -7,9 +7,11 @@ metadata:
 spec:
   components:
     - ../../../../components/kopiur/backup
-  dependsOn:
-    - name: embeddings
   healthChecks:
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
+      name: embeddings
+      namespace: default
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       name: memini
