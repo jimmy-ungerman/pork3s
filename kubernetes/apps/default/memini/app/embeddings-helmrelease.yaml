@@ -66,9 +66,9 @@ spec:
             resources:
               requests:
                 cpu: 500m
-                memory: 2Gi
-              limits:
                 memory: 4Gi
+              limits:
+                memory: 10Gi # bge-m3 falls back to ONNX (about 2.3 GB of weights) and 4Gi was OOM-killed on start; tune down from observed usage
 
     service:
       app:
