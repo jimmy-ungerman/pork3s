@@ -1,0 +1,54 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/helm.toolkit.fluxcd.io/helmrelease_v2.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: memini
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: memini
+  interval: 1h
+  values:
+    controllers:
+      main:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          main:
+            env:
+              MEMINI_EMBED_BASE_URL: http://embeddings.default.svc.cluster.local:8080/v1
+              MEMINI_EMBED_MODEL: BAAI/bge-m3
+              # Must equal what the model serves: a mismatch corrupts the store instead of failing
+              MEMINI_EMBED_DIMS: "1024"
+              # TEI accepts 32 inputs per request by default
+              MEMINI_EMBED_MAX_BATCH: "16"
+              MEMINI_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: memini-api-keys
+                    key: api-key
+              MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
+
+    persistence:
+      data:
+        existingClaim: memini
+      api-keys:
+        enabled: true
+
+    # The admin UI (port 8081) is deliberately not routed: reach it with a port-forward
+    route:
+      main:
+        enabled: true
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        hostnames:
+          - memini.porkboi.io
+
+    serviceMonitor:
+      main:
+        enabled: true
+
+    prometheusRule:
+      enabled: true
