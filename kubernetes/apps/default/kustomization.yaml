@@ -11,6 +11,7 @@ resources:
   - ./namespace.yaml
   - ./bazarr/ks.yaml
   - ./big10survivor/ks.yaml
+  - ./bookboss/ks.yaml
   - ./cleanrr/ks.yaml
   - ./home-assistant/ks.yaml
   - ./home-assistant-mcp/ks.yaml
