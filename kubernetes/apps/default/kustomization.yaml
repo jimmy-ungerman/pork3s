@@ -25,6 +25,7 @@ resources:
   - ./radarr/ks.yaml
   - ./sabnzbd/ks.yaml
   - ./seerr/ks.yaml
+  - ./shelfmark/ks.yaml
   - ./sonarr/ks.yaml
   - ./staubscraper/ks.yaml
   - ./sure/ks.yaml
