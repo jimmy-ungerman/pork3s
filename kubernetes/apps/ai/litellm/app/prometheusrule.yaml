@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: litellm-rules
+spec:
+  groups:
+    - name: litellm.rules
+      rules:
+        - alert: LiteLLMUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="ai", deployment="litellm"} == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              LiteLLM has had no ready pod for 10 minutes; every AI client is cut off
+
+        - alert: LiteLLMMetricsDown
+          expr: up{job="litellm"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              LiteLLM metrics are not being scraped
+
+        - alert: LiteLLMHighErrorRate
+          expr: |
+            sum(rate(litellm_proxy_total_requests_metric_total{status_code=~"5.."}[10m]))
+              / sum(rate(litellm_proxy_total_requests_metric_total[10m])) > 0.25
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Over 25% of LiteLLM requests are failing with a 5xx; check the vLLM backend
