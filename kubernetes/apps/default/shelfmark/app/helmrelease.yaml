@@ -71,8 +71,6 @@ spec:
             port: *port
     route:
       app:
-        # Shelfmark defaults to AUTH_METHOD=none; enable once a local admin exists
-        enabled: false
         hostnames:
           - "{{ .Release.Name }}.porkboi.io"
         parentRefs:
