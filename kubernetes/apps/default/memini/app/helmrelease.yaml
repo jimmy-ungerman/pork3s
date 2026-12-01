@@ -16,6 +16,8 @@ spec:
           reloader.stakater.com/auto: "true"
         containers:
           main:
+            image:
+              repository: ghcr.io/eleboucher/memini
             env:
               MEMINI_EMBED_BASE_URL: http://embeddings.default.svc.cluster.local:8080/v1
               MEMINI_EMBED_MODEL: BAAI/bge-m3

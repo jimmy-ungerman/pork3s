@@ -19,6 +19,8 @@ spec:
   postBuild:
     substitute:
       APP: memini
+      KOPIUR_PUID: "65532" # memini runs as 65532; the mover must read its files
+      KOPIUR_PGID: "65532"
   prune: true
   sourceRef:
     kind: ExternalArtifact
