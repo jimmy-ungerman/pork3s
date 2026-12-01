@@ -46,7 +46,7 @@ spec:
               repository: ghcr.io/miaai-lab/mia-vllm-gb10-linear-b12x
               tag: latest@sha256:19627342e1da2607f4db50745dca30e57d7dd0ebff06062f03fd69b43a252931
             # Settings follow the MiaAI-Lab Qwen3.6-35B-A3B NVFP4 DGX Spark recipe, except:
-            #  - gpu-memory-utilization 0.70 (recipe: 0.80) — conservative middle ground
+            #  - gpu-memory-utilization 0.45 (recipe: 0.80) — about 7 full-context requests of KV cache, rest of unified memory left free
             #  - no --trust-remote-code and no --allowed-media-domains '*'
             command:
               - /usr/local/bin/vllm
@@ -64,7 +64,7 @@ spec:
               - --moe-backend
               - auto
               - --gpu-memory-utilization
-              - "0.70"
+              - "0.45"
               - --linear-backend
               - flashinfer_b12x
               - --attention-backend
