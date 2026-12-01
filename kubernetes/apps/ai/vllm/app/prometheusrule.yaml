@@ -10,7 +10,7 @@ spec:
       rules:
         - alert: VllmUnavailable
           expr: kube_deployment_status_replicas_available{namespace="ai", deployment="vllm"} == 0
-          for: 30m # A normal restart loads the model for several minutes (startup probe allows 60)
+          for: 60m # Matches the startup probe (failureThreshold 360 x 10s); a cold download can take the full hour
           labels:
             severity: critical
           annotations:
