@@ -26,7 +26,11 @@ spec:
             probes:
               liveness:
                 enabled: true
+                custom: true
                 spec:
+                  httpGet:
+                    path: /api/health
+                    port: *port
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 5
@@ -67,6 +71,8 @@ spec:
             port: *port
     route:
       app:
+        # Shelfmark defaults to AUTH_METHOD=none; enable once a local admin exists
+        enabled: false
         hostnames:
           - "{{ .Release.Name }}.porkboi.io"
         parentRefs:
