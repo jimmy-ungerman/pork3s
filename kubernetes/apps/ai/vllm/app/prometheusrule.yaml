@@ -28,7 +28,6 @@ spec:
 
         - alert: VllmRequestsQueued
           expr: avg_over_time(vllm:num_requests_waiting{job="vllm"}[10m]) > 4
-          for: 10m
           labels:
             severity: warning
           annotations:
