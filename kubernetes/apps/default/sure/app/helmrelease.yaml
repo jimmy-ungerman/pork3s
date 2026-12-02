@@ -26,7 +26,7 @@ spec:
           migrate:
             image: &image
               repository: ghcr.io/we-promise/sure
-              tag: 0.7.7@sha256:028986bfc868cd3d3ba58a82b85aa741700ecf7d3a1da29e2592f3278c533913
+              tag: 2026.11.30@sha256:028986bfc868cd3d3ba58a82b85aa741700ecf7d3a1da29e2592f3278c533913
             command:
               - /bin/sh
               - -c
