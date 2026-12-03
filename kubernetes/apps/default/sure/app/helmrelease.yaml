@@ -4,7 +4,16 @@ apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
   name: sure
+  labels:
+    # Opt out of the cluster-wide automatic rollback (see flux-instance patches).
+    # Sure's migrate init container runs db:prepare, a one-way schema migration: an automatic
+    # rollback would put the old image on a migrated database. To downgrade, restore the
+    # pre-upgrade sure-postgres and uploads backups first (see the PR rollout notes).
+    pork3s.io/auto-rollback: "false"
 spec:
+  upgrade:
+    strategy:
+      name: RetryOnFailure
   chartRef:
     kind: OCIRepository
     name: sure
@@ -26,7 +35,7 @@ spec:
           migrate:
             image: &image
               repository: ghcr.io/we-promise/sure
-              tag: 0.7.6@sha256:61cd4c1fa9917200f8db4434b45d968235f375c52cdbdc81bf4a4df555a2f090
+              tag: 2026.11.30@sha256:028986bfc868cd3d3ba58a82b85aa741700ecf7d3a1da29e2592f3278c533913
             command:
               - /bin/sh
               - -c
