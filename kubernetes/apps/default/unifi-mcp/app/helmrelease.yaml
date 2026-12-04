@@ -47,6 +47,50 @@ spec:
                 cpu: 10m
               limits:
                 memory: 512Mi
+      protect:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+        containers:
+          app:
+            image:
+              repository: ghcr.io/sirkirby/unifi-protect-mcp
+              tag: 0.15.1@sha256:10559a4762e5002bd941d8e701ab3ad9eb9d3e0549aca4a0d4cb72bcd530b057
+            env:
+              TZ: America/Boise
+              UNIFI_HOST: unifi.porkboi.io
+              UNIFI_MCP_ALLOWED_HOSTS: localhost,127.0.0.1,unifi-protect-mcp.porkboi.io
+              UNIFI_MCP_HOST: 0.0.0.0
+              UNIFI_MCP_HTTP_ENABLED: true
+              UNIFI_MCP_PORT: 3001
+              UNIFI_PROTECT_VERIFY_SSL: true
+              XDG_CONFIG_HOME: /run/unifi-protect
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3001
+              readiness: *probe
+              startup: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
 
     defaultPodOptions:
       securityContext:
@@ -57,12 +101,29 @@ spec:
     service:
       app:
         controller: unifi-mcp
+        forceRename: unifi-mcp
         ports:
           http:
             port: 3000
+      protect:
+        controller: protect
+        type: ClusterIP
+        ports:
+          http:
+            port: 3001
+
+    persistence:
+      protect-run:
+        type: emptyDir
+        medium: Memory
+        advancedMounts:
+          protect:
+            app:
+              - path: /run/unifi-protect
 
     route:
       app:
+        forceRename: unifi-mcp
         hostnames:
           - "{{ .Release.Name }}.porkboi.io"
         parentRefs:
@@ -72,3 +133,13 @@ spec:
           - backendRefs:
               - name: unifi-mcp
                 port: 3000
+      protect:
+        hostnames:
+          - unifi-protect-mcp.porkboi.io
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        rules:
+          - backendRefs:
+              - identifier: protect
+                port: 3001
