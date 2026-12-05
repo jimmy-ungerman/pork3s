@@ -26,11 +26,17 @@ spec:
         enable_converter_ownership: true
     grafana:
       enabled: false
-    # Stage 1 (parallel run): kube-prometheus-stack still owns these; they move here at cutover
     kube-state-metrics:
-      enabled: false
+      enabled: true
     prometheus-node-exporter:
-      enabled: false
+      enabled: true
+      extraArgs:
+        # This list replaces the chart's extraArgs, so the filesystem excludes are repeated here
+        # (same values kube-prometheus-stack ran with)
+        - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
+        # iroh's thermal_zone sysfs returns EIO, which fails the whole scrape
+        - --no-collector.thermal_zone
     defaultDashboards:
       dashboards:
         k8s-resources-multicluster:
@@ -54,8 +60,7 @@ spec:
         prometheus-remote-write:
           enabled: false
       grafanaOperator:
-        # Stage 1: kube-prometheus-stack's dashboards stay; enabled at cutover
-        enabled: false
+        enabled: true
         spec:
           folder: o11y
     defaultRules:
@@ -132,15 +137,14 @@ spec:
       route:
         enabled: true
         hostnames:
-          - vmalertmanager.porkboi.io
+          - alertmanager.porkboi.io
         parentRefs:
           - name: envoy-internal
             namespace: network
       spec:
-        # The chart default (true) would merge the converted AlertmanagerConfig `alertmanager`, which is
-        # now a root blackhole and would drop namespace=o11y alerts; keep false until that CR is deleted
+        # Routing lives in alertmanager.config; do not merge converted AlertmanagerConfig CRs
         selectAllByDefault: false
-        externalURL: https://vmalertmanager.porkboi.io
+        externalURL: https://alertmanager.porkboi.io
         image:
           repository: prometheus/alertmanager
         secrets:
@@ -183,7 +187,7 @@ spec:
       route:
         enabled: true
         hostnames:
-          - vmsingle.porkboi.io
+          - prometheus.porkboi.io
         parentRefs:
           - name: envoy-internal
             namespace: network
