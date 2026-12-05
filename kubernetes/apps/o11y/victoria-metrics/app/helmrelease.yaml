@@ -71,7 +71,9 @@ spec:
     alertmanager:
       config:
         route:
-          receiver: pushover
+          # Stage 1 (parallel run): everything is blackholed so Pushover is not paged twice.
+          # Cutover switches this to pushover and re-enables the routes below.
+          receiver: blackhole
           group_by: ["alertname", "cluster", "job"]
           group_interval: 5m
           group_wait: 1m
@@ -79,12 +81,14 @@ spec:
           routes:
             - receiver: blackhole
               matchers: ['alertname = "InfoInhibitor"']
-            - receiver: heartbeat
+            # Stage 1: blackholed like the root; cutover switches this to heartbeat
+            - receiver: blackhole
               matchers: ['alertname = "Watchdog"']
               group_interval: 2m
               group_wait: 0s
               repeat_interval: 2m30s
-            - receiver: pushover
+            # Stage 1: blackholed like the root; cutover switches this to pushover
+            - receiver: blackhole
               matchers: ['severity = "critical"']
         inhibit_rules:
           - equal: ["alertname", "namespace"]
@@ -137,8 +141,8 @@ spec:
           - name: envoy-internal
             namespace: network
       spec:
-        # The chart default (true) would also merge the converted kube-prometheus-stack
-        # AlertmanagerConfig; routing lives in alertmanager.config above
+        # The chart default (true) would merge the converted kube-prometheus-stack AlertmanagerConfig,
+        # which still routes to Pushover; stage 2 removes the old config and can revisit this
         selectAllByDefault: false
         externalURL: https://vmalertmanager.porkboi.io
         image:
@@ -188,6 +192,9 @@ spec:
           - name: envoy-internal
             namespace: network
       spec:
+        extraArgs:
+          # vllm:cache_config_info has 46 labels; the default limit of 30 drops the series
+          maxLabelsPerTimeseries: "64"
         resources:
           requests:
             cpu: 150m

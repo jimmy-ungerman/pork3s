@@ -12,7 +12,6 @@ spec:
     type: prometheus
     name: prometheus
     access: proxy
-    uid: VictoriaMetrics
     isDefault: true
     jsonData:
       timeInterval: 20s
