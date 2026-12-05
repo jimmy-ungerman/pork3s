@@ -13,7 +13,7 @@ spec:
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
     config:
-      prometheus: http://prometheus-operated.{{ .Release.Namespace }}.svc.cluster.local:9090
+      prometheus: http://vmsingle-victoria-metrics.{{ .Release.Namespace }}.svc.cluster.local:8428
       badges:
         - id: talos_version
           title: Talos
