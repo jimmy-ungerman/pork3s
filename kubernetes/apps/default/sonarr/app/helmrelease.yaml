@@ -85,6 +85,13 @@ spec:
     persistence:
       config:
         existingClaim: "{{ .Release.Name }}"
+      scripts:
+        type: configMap
+        name: sonarr-configmap
+        defaultMode: 0775
+        globalMounts:
+          - path: /scripts
+            readOnly: true
       media:
         type: nfs
         server: nas.porkboi.io
