@@ -101,6 +101,7 @@ spec:
               XDG_CACHE_HOME: /models/cache # Persist FlashInfer JIT caches across restarts
               VLLM_CACHE_ROOT: /models/vllm-cache
               VLLM_USE_RUST_FRONTEND: "1" # Faster startup, no uvicorn startup line
+              VLLM_ENGINE_READY_TIMEOUT_S: "1800" # qwen4 image on GB10 can exceed the 600s default while the checkpoint loads
             probes:
               # First start downloads about 20 GB and loads it, so allow up to an hour
               startup:
