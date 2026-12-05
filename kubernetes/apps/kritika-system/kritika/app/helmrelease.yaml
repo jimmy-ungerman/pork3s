@@ -31,10 +31,12 @@ spec:
       review:
         model: chatgpt/~sol-latest
         fallback: xai/grok-4.7
+        effort: medium
         approve: true
       confidence:
         model: anthropic/~sonnet-latest
         fallback: xai/grok-4.7
+        effort: low
       embedding:
         model: openrouter/voyageai/voyage-code-4
         dims: 1024
@@ -65,6 +67,8 @@ spec:
         allow: ["*"]
         deny: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, "*.internal"]
       trigger:
+        settle: 90s
+        limit: 5
         exclude:
           - { name: forks, expr: pr.fork }
     envFrom:

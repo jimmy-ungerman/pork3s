@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kritika-chatgpt-rules
+spec:
+  groups:
+    - name: kritika-chatgpt.rules
+      rules:
+        - alert: KritikaChatGPTCallsFailing
+          expr: |
+            sum by (role) (
+              increase(kritika_model_calls_total{model="xai/grok-4.7", role="review", outcome="ok"}[15m])
+            ) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Kritika review calls are being answered by xai/grok-4.7, the paid fallback for chatgpt/~sol-latest;
+              check the kritika logs for "model call failed; trying the fallback" and subscription_sharing_usage_limit_exceeded
