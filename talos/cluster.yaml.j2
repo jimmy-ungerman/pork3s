@@ -15,12 +15,13 @@ machine:
         format: json_lines
   token: op://kube-secrets/talos/MACHINE_TOKEN
 cluster:
-  ca:
-    crt: op://kube-secrets/talos/CLUSTER_CA_CRT
-  clusterName: main
-  controlPlane:
-    endpoint: https://kube.porkboi.io:6443
   token: op://kube-secrets/talos/CLUSTER_TOKEN
+---
+# The secrets bundle holds certificates and keys base64-encoded; !!binary decodes them to the PEM these documents expect
+apiVersion: v1alpha1
+kind: KubeClusterConfig
+clusterName: main
+endpoint: https://kube.porkboi.io:6443
 ---
 apiVersion: v1alpha1
 kind: ResolverConfig
