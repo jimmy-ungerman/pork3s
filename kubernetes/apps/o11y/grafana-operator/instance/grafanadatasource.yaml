@@ -47,3 +47,22 @@ spec:
     name: victoria-logs
     access: proxy
     url: http://victoria-logs.o11y.svc.cluster.local:9428
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: victoria-metrics
+spec:
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasource:
+    type: prometheus
+    name: victoria-metrics
+    uid: VictoriaMetrics
+    access: proxy
+    jsonData:
+      timeInterval: 20s
+    # Stage 1 (parallel run): not the default yet; compare against the prometheus datasource
+    url: http://vmsingle-victoria-metrics.o11y.svc.cluster.local:8428
