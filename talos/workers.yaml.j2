@@ -1,3 +1,9 @@
 ---
 machine:
   type: worker
+---
+# Workers only trust the cluster CA (no key); the issuing CA lives on the control plane
+apiVersion: v1alpha1
+kind: KubeAPIServerCAConfig
+acceptedCAs:
+  - !!binary op://kube-secrets/talos/CLUSTER_CA_CRT
