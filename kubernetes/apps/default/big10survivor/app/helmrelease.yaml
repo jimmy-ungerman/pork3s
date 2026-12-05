@@ -6,6 +6,8 @@ metadata:
   name: big10survivor
 # Downgrading to 1.15 or earlier: 1.16 moved season status into new tables that 1.15 does not
 # read. Stop the app and restore /app/data/big10survivor.db.pre-seasons.bak first.
+# 1.18 only adds to the database (users.token_version, voided_picks, indexes). 1.16.8 was
+# checked running against a database 1.18.10 had migrated, so a rollback to it is safe.
 spec:
   interval: 1h
   chartRef:
@@ -20,9 +22,13 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/big10survivor
-              tag: 1.16.8@sha256:e768cd547909b9bac8db104e2d9f2e37c01fd92bc166348a6f89d7bedcda0b21
+              tag: 1.18.10@sha256:9bf4f2c675aa0b5b85acc76015a507b635347fa702b3ea40dd47a575e949aa89
             env:
               ENTRY_FEE: "25"
+              # Traffic arrives via Cloudflare Tunnel and Envoy, whose pods are in the pod network.
+              # Trusting that subnet lets the app see the real client address (for login rate
+              # limits) and ignore any X-Forwarded-For a client sends itself.
+              TRUST_PROXY: 10.42.0.0/16
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
