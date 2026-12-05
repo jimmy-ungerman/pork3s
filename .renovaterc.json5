@@ -10,6 +10,13 @@
   // The Main ruleset does not require up-to-date branches, and `auto` would
   // still rebase every automerge PR each time main moves
   rebaseWhen: "conflicted",
+  customDatasources: {
+    "grafana-plugins": {
+      defaultRegistryUrlTemplate: "https://grafana.com/api/plugins/victoriametrics-logs-datasource/versions",
+      format: "json",
+      transformTemplates: ['{"releases": items.{"version": version}}'],
+    },
+  },
   customManagers: [
     {
       // The apps/cnpg preset only reads Cluster imageName and extension references, not ClusterImageCatalog rows
@@ -20,6 +27,18 @@
         "image:\\s+(?<depName>[^@\\s]+):(?<currentValue>[^@\\s/]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?",
       ],
       datasourceTemplate: "docker",
+    },
+    {
+      // The plugin pin is `<plugin-id>@<version>`, which the annotation manager can't read;
+      // preinstall_sync installs from the Grafana catalog, so versions come from there
+      description: "Detect the Grafana VictoriaLogs datasource plugin pin",
+      customType: "regex",
+      managerFilePatterns: ["/^kubernetes/apps/o11y/grafana-operator/instance/grafana\\.ya?ml$/"],
+      matchStrings: [
+        "preinstall_sync:\\s+victoriametrics-logs-datasource@(?<currentValue>[^\\s\"']+)",
+      ],
+      depNameTemplate: "victoriametrics-logs-datasource",
+      datasourceTemplate: "custom.grafana-plugins",
     },
   ],
   packageRules: [
