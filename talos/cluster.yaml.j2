@@ -17,7 +17,6 @@ machine:
 cluster:
   token: op://kube-secrets/talos/CLUSTER_TOKEN
 ---
-# The secrets bundle holds certificates and keys base64-encoded; !!binary decodes them to the PEM these documents expect
 apiVersion: v1alpha1
 kind: KubeClusterConfig
 clusterName: main
