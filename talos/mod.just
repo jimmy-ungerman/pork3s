@@ -4,6 +4,42 @@ set quiet
 set script-interpreter := ['bash', '-euo', 'pipefail']
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
+[doc('Validate every node config using a generated throwaway secrets bundle (no 1Password)')]
+validate:
+    secrets="$(talosctl gen secrets -o -)"
+    # Map each op:// reference used by the templates to the matching generated value
+    sedscript="$(mktemp)"
+    trap 'rm -f "$sedscript"' EXIT
+    while IFS='=' read -r key path; do
+        printf 's|op://kube-secrets/talos/%s$|%s|g\n' "$key" "$(yq -r -e "$path" <<<"$secrets")"
+    done <<'MAP' >"$sedscript"
+    CLUSTER_AGGREGATORCA_CRT=.certs.k8saggregator.crt
+    CLUSTER_AGGREGATORCA_KEY=.certs.k8saggregator.key
+    CLUSTER_CA_CRT=.certs.k8s.crt
+    CLUSTER_CA_KEY=.certs.k8s.key
+    CLUSTER_ETCD_CA_CRT=.certs.etcd.crt
+    CLUSTER_ETCD_CA_KEY=.certs.etcd.key
+    CLUSTER_ID=.cluster.id
+    CLUSTER_SECRET=.cluster.secret
+    CLUSTER_SECRETBOXENCRYPTIONSECRET=.secrets.secretboxencryptionsecret
+    CLUSTER_SERVICEACCOUNT_KEY=.certs.k8sserviceaccount.key
+    CLUSTER_TOKEN=.secrets.bootstraptoken
+    MACHINE_CA_CRT=.certs.os.crt
+    MACHINE_CA_KEY=.certs.os.key
+    MACHINE_TOKEN=.trustdinfo.token
+    MAP
+    inject() { minijinja-cli "$@" | sed -f "$sedscript"; }
+    for node in "{{ source_directory() }}"/nodes/*/*.yaml.j2; do
+        name="$(basename "$node" .yaml.j2)"
+        role="$(basename "$(dirname "$node")")"
+        [[ "$name" == *.schematic ]] && continue
+        talosctl machineconfig patch <(inject "{{ source_directory() }}/cluster.yaml.j2" -D schematic=validate) \
+            -p @<(inject "{{ source_directory() }}/${role}.yaml.j2") \
+            -p @<(inject "$node") |
+            talosctl validate --strict --mode metal --config /dev/stdin
+        echo "Validated Talos config: ${name}"
+    done
+
 [confirm('Apply Talos config to ' + node + ' [y|N] ?')]
 [doc('Apply Talos config to a node')]
 apply-node node *args:
