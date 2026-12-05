@@ -55,6 +55,11 @@ spec:
             args:
               - serve
               - Qwen/Qwen4-35B-A3B-FP8
+              # The Qwen4 tokenizer is custom code in the model repo (tokenization_qwen4.py), so vLLM
+              # cannot start without --trust-remote-code. Pin the revision so only reviewed code runs.
+              - --trust-remote-code
+              - --revision
+              - 4d35041fcd017a5608bd83bb65388757919d029c
               - --served-model-name
               - qwen4-35b-a3b
               - --host
