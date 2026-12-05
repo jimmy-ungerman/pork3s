@@ -23,12 +23,8 @@ spec:
               protocol: TCP
             - port: "2020"
               protocol: TCP
-    # Prometheus (and, during the VictoriaMetrics migration, vmagent) scrapes the Fluent Bit metrics.
+    # vmagent scrapes the Fluent Bit metrics.
     - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: o11y
-            app.kubernetes.io/name: prometheus
-            app.kubernetes.io/instance: kube-prometheus-stack
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: o11y
             app.kubernetes.io/name: vmagent
