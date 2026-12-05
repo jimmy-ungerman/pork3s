@@ -35,12 +35,8 @@ spec:
               MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
             resources:
               requests:
-            resources:
-              requests:
                 cpu: 10m
                 memory: 64Mi
-              limits:
-                memory: 512Mi
               limits:
                 memory: 512Mi
 
