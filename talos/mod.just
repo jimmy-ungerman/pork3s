@@ -11,7 +11,7 @@ validate:
     sedscript="$(mktemp)"
     trap 'rm -f "$sedscript"' EXIT
     while IFS='=' read -r key path; do
-        printf 's|op://kube-secrets/talos/%s|%s|g\n' "$key" "$(yq -r -e "$path" <<<"$secrets")"
+        printf 's|op://kube-secrets/talos/%s$|%s|g\n' "$key" "$(yq -r -e "$path" <<<"$secrets")"
     done <<'MAP' >"$sedscript"
     CLUSTER_AGGREGATORCA_CRT=.certs.k8saggregator.crt
     CLUSTER_AGGREGATORCA_KEY=.certs.k8saggregator.key
