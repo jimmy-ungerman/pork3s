@@ -29,6 +29,7 @@ spec:
               # Trusting that subnet lets the app see the real client address (for login rate
               # limits) and ignore any X-Forwarded-For a client sends itself.
               TRUST_PROXY: 10.42.0.0/16
+              LOGIN_LIMIT_BY: "username"
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
