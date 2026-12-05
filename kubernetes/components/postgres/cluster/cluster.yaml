@@ -4,9 +4,16 @@ apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
   name: ${APP}-postgres
+  annotations:
+    # Recovery-first bootstrap archives into the same serverName it restores from, so the empty-archive check has to be skipped.
+    cnpg.io/skipEmptyWalArchiveCheck: enabled
 spec:
   instances: ${CNPG_INSTANCES:=2}
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie
+  imageCatalogRef:
+    apiGroup: postgresql.cnpg.io
+    kind: ClusterImageCatalog
+    name: postgresql
+    major: ${CNPG_MAJOR:=18}
   enablePDB: ${CNPG_PDB:=false}
   enableSuperuserAccess: false
   primaryUpdateMethod: switchover
@@ -17,16 +24,29 @@ spec:
       method: any
       number: 1
       dataDurability: preferred
+  # Rebuilds from the backup when the cluster is recreated. A brand new app has no backup yet, so add
+  # ../../../../components/postgres/initdb to its Kustomization until the first base backup exists.
   bootstrap:
-    initdb:
+    recovery:
+      source: ${APP}-postgres-backup
       database: ${CNPG_DATABASE:=${APP}}
       owner: ${CNPG_OWNER:=${APP}}
+  # pg_upgrade restarts the timeline at 1, so every app and major archives to its own folder (<app>-pg18, <app>-pg19...), because all apps share one bucket path.
+  # Clusters that predate this keep their original folder by pinning CNPG_SERVER in their Kustomization.
+  # To restore from another folder (e.g. a major upgrade), set CNPG_SOURCE_SERVER.
+  externalClusters:
+    - name: ${APP}-postgres-backup
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: ${APP}-postgres
+          serverName: ${CNPG_SOURCE_SERVER:=${CNPG_SERVER:=${APP}-pg${CNPG_MAJOR:=18}}}
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: ${APP}-postgres
-        serverName: ${CNPG_SERVER:=${APP}-postgres}
+        serverName: ${CNPG_SERVER:=${APP}-pg${CNPG_MAJOR:=18}}
   resources:
     requests:
       cpu: ${CNPG_CPU:=50m}
