@@ -21,6 +21,19 @@
       ],
       datasourceTemplate: "docker",
     },
+    {
+      // The plugin pin is `<plugin-id>@<version>` in a Grafana config value, which the annotation
+      // manager can't read, and the plugin's releases are tagged with a leading v
+      description: "Detect the Grafana VictoriaLogs datasource plugin pin",
+      customType: "regex",
+      managerFilePatterns: ["/^kubernetes/apps/o11y/grafana-operator/instance/grafana\\.ya?ml$/"],
+      matchStrings: [
+        "preinstall_sync:\\s+victoriametrics-logs-datasource@(?<currentValue>[^\\s\"']+)",
+      ],
+      depNameTemplate: "VictoriaMetrics/victorialogs-datasource",
+      datasourceTemplate: "github-releases",
+      extractVersionTemplate: "^v(?<version>.+)$",
+    },
   ],
   packageRules: [
     // The apps/cnpg preset also extracts the vchord Database version pin as the stale
