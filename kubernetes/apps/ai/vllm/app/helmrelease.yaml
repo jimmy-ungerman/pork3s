@@ -43,30 +43,28 @@ spec:
         containers:
           app:
             image:
-              repository: ghcr.io/miaai-lab/mia-vllm-gb10-linear-b12x
-              tag: latest@sha256:19627342e1da2607f4db50745dca30e57d7dd0ebff06062f03fd69b43a252931
-            # Settings follow the MiaAI-Lab Qwen3.6-35B-A3B NVFP4 DGX Spark recipe, except:
-            #  - gpu-memory-utilization 0.45 (recipe: 0.80) — about 7 full-context requests of KV cache, rest of unified memory left free
-            #  - no --trust-remote-code and no --allowed-media-domains '*'
+              repository: vllm/vllm-openai
+              tag: qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+            # Settings follow the Qwen4-35B-A3B vLLM recipe for DGX Spark (GB10):
+            #  - --kv-cache-dtype fp8 (NVFP4 not supported on SM121)
+            #  - --gpu-memory-utilization 0.62 (n-gram table needs ~33 GB pinned)
+            #  - --engram-config disk offload (frees ~33 GB for KV cache)
+            #  - MTP=1 (faster than MTP=3 on GB10, bandwidth-bound)
             command:
               - /usr/local/bin/vllm
             args:
               - serve
-              - unsloth/Qwen3.6-35B-A3B-NVFP4
+              - Qwen/Qwen4-35B-A3B-FP8
               - --served-model-name
-              - qwen3.6-35b-a3b
+              - qwen4-35b-a3b
               - --host
               - 0.0.0.0
               - --port
               - "8000"
               - --tensor-parallel-size
               - "1"
-              - --moe-backend
-              - auto
               - --gpu-memory-utilization
-              - "0.45"
-              - --linear-backend
-              - flashinfer_b12x
+              - "0.62"
               - --attention-backend
               - flashinfer
               - --max-model-len
@@ -79,25 +77,30 @@ spec:
               - --async-scheduling
               - --kv-cache-dtype
               - fp8
+              - --disable-flashinfer-autotune
+              - --enable-prefix-caching
               - --limit-mm-per-prompt
               - '{"image":4}'
               - --speculative-config
-              - '{"method":"mtp","num_speculative_tokens":2,"moe_backend":"triton"}'
+              - '{"method":"mtp","num_speculative_tokens":1}'
               - --reasoning-parser
-              - qwen3
+              - qwen4
               - --default-chat-template-kwargs
               - '{"enable_thinking":true,"preserve_thinking":true}'
               - --tool-call-parser
-              - qwen3_coder
+              - qwen4
               - --enable-auto-tool-choice
+              - --engram-config
+              - '{"disk_offload":true}'
               - --override-generation-config
               - '{"temperature":0.6,"top_p":0.95,"top_k":20,"min_p":0.0,"presence_penalty":0.0,"repetition_penalty":1.0}'
             env:
               VLLM_TARGET_DEVICE: cuda
               CUTE_DSL_ARCH: sm_121a
               HF_HOME: /models/huggingface
-              XDG_CACHE_HOME: /models/cache # Persist Triton/FlashInfer JIT caches across restarts
+              XDG_CACHE_HOME: /models/cache # Persist FlashInfer JIT caches across restarts
               VLLM_CACHE_ROOT: /models/vllm-cache
+              VLLM_USE_RUST_FRONTEND: "1" # Faster startup, no uvicorn startup line
             probes:
               # First start downloads about 20 GB and loads it, so allow up to an hour
               startup:
