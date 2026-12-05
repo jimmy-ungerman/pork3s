@@ -33,6 +33,12 @@ spec:
                     name: memini-api-keys
                     key: api-key
               MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
 
     persistence:
       data:
@@ -53,6 +59,9 @@ spec:
     serviceMonitor:
       main:
         enabled: true
+
+    grafanaDashboards:
+      enabled: true
 
     prometheusRule:
       enabled: true

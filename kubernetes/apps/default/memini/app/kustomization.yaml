@@ -6,5 +6,6 @@ resources:
   - ./embeddings-helmrelease.yaml
   - ./embeddings-ocirepository.yaml
   - ./externalsecret.yaml
+  - ./grafanadashboard.yaml
   - ./helmrelease.yaml
   - ./ocirepository.yaml
