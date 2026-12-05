@@ -20,7 +20,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/big10survivor
-              tag: 1.16.8@sha256:e768cd547909b9bac8db104e2d9f2e37c01fd92bc166348a6f89d7bedcda0b21
+              tag: 1.18.9@sha256:c4a04180dd8b6d788e444ae723a8faa1b4738e9f6287aa951004d547cb640595
             env:
               ENTRY_FEE: "25"
             envFrom:
