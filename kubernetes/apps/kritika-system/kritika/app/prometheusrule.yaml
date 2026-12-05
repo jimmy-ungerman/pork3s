@@ -11,11 +11,12 @@ spec:
         - alert: KritikaChatGPTCallsFailing
           expr: |
             sum by (role) (
-              increase(kritika_model_calls_total{model=~"chatgpt/.*", outcome="error"}[15m])
+              increase(kritika_model_calls_total{model="xai/grok-4.7", role="review", outcome="ok"}[15m])
             ) > 0
+          for: 15m
           labels:
             severity: warning
           annotations:
             summary: >-
-              Kritika {{ $labels.role }} calls to ChatGPT are failing and falling back to Grok (API spend);
-              most likely the plan usage limit, check the kritika logs for subscription_sharing_usage_limit_exceeded
+              Kritika review calls are being answered by xai/grok-4.7, the paid fallback for chatgpt/~sol-latest;
+              check the kritika logs for "model call failed; trying the fallback" and subscription_sharing_usage_limit_exceeded
