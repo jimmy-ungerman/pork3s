@@ -8,6 +8,8 @@ spec:
   components:
     - ../../../../components/postgres/cluster
   dependsOn:
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
     - name: plugin-barman-cloud
       namespace: cnpg-system
   healthCheckExprs:
@@ -20,6 +22,8 @@ spec:
   postBuild:
     substitute:
       APP: bookboss
+      # Archive folder this cluster has always used; the component default is pg<major>.
+      CNPG_SERVER: bookboss-postgres
   prune: true
   sourceRef:
     kind: ExternalArtifact

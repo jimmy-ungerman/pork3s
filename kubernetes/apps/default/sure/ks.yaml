@@ -12,6 +12,8 @@ spec:
   dependsOn:
     - name: dragonfly-operator
       namespace: dragonfly-system
+    - name: cloudnative-pg-catalog
+      namespace: cnpg-system
     - name: plugin-barman-cloud
       namespace: cnpg-system
   healthCheckExprs:
@@ -28,6 +30,8 @@ spec:
   postBuild:
     substitute:
       APP: sure
+      # Archive folder this cluster has always used; the component default is pg<major>.
+      CNPG_SERVER: sure-postgres
   prune: true
   sourceRef:
     kind: ExternalArtifact

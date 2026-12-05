@@ -10,6 +10,18 @@
   // The Main ruleset does not require up-to-date branches, and `auto` would
   // still rebase every automerge PR each time main moves
   rebaseWhen: "conflicted",
+  customManagers: [
+    {
+      // The apps/cnpg preset only reads Cluster imageName and extension references, not ClusterImageCatalog rows
+      description: "Detect CNPG ClusterImageCatalog images",
+      customType: "regex",
+      managerFilePatterns: ["/^kubernetes/apps/cnpg-system/cloudnative-pg/catalog/.+\\.ya?ml$/"],
+      matchStrings: [
+        "image:\\s+(?<depName>[^@\\s]+):(?<currentValue>[^@\\s/]+)(?:@(?<currentDigest>sha256:[a-f0-9]+))?",
+      ],
+      datasourceTemplate: "docker",
+    },
+  ],
   packageRules: [
     // The apps/cnpg preset also extracts the vchord Database version pin as the stale
     // vchord-scratch image. The pin is tracked by its `# renovate:` annotation (home-operations/vchord)
@@ -142,7 +154,7 @@
       minimumGroupSize: 2,
     },
     {
-      description: "Keep CloudNativePG on Postgres 18 until the extension images move with it",
+      description: "Keep CloudNativePG on Postgres 18 until the extension images move with it (also covers the ClusterImageCatalog row)",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
       allowedVersions: "/^18\\./",
