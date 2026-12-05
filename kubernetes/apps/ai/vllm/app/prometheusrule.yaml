@@ -15,7 +15,7 @@ spec:
             severity: critical
           annotations:
             summary: >-
-              vLLM has had no ready pod for 30 minutes; Open WebUI, opencode and Home Assistant Assist have no model (qwen4-35b-a3b)
+              vLLM has had no ready pod for 60 minutes; Open WebUI, opencode and Home Assistant Assist have no model (qwen4-35b-a3b)
 
         - alert: VllmMetricsDown
           expr: up{job="vllm"} == 0
