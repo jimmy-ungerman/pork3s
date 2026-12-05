@@ -18,7 +18,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/staubscraper
-              tag: 2.1.4@sha256:bdcd123b82cc1c219b99d6f9c7077b328dc27e0b97a2e0eb4978674de471375b
+              tag: 2.1.9@sha256:603153f9b404ad7fc2375e40d848f480eac69e2b7b0ecea1aa4aae5bb595aee0
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
