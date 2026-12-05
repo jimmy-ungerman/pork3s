@@ -81,12 +81,14 @@ spec:
           routes:
             - receiver: blackhole
               matchers: ['alertname = "InfoInhibitor"']
-            - receiver: heartbeat
+            # Stage 1: blackholed like the root; cutover switches this to heartbeat
+            - receiver: blackhole
               matchers: ['alertname = "Watchdog"']
               group_interval: 2m
               group_wait: 0s
               repeat_interval: 2m30s
-            - receiver: pushover
+            # Stage 1: blackholed like the root; cutover switches this to pushover
+            - receiver: blackhole
               matchers: ['severity = "critical"']
         inhibit_rules:
           - equal: ["alertname", "namespace"]
@@ -100,6 +102,7 @@ spec:
           - name: pushover
             pushover_configs:
               - html: true
+                send_resolved: true
                 message: |-
                   {{- range .Alerts }}
                     {{- if ne .Annotations.description "" }}
@@ -138,6 +141,9 @@ spec:
           - name: envoy-internal
             namespace: network
       spec:
+        # The chart default (true) would merge the converted kube-prometheus-stack AlertmanagerConfig,
+        # which still routes to Pushover; stage 2 removes the old config and can revisit this
+        selectAllByDefault: false
         externalURL: https://vmalertmanager.porkboi.io
         image:
           repository: prometheus/alertmanager
