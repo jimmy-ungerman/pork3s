@@ -13,7 +13,7 @@ spec:
     deploymentAnnotations:
       reloader.stakater.com/auto: "true"
     config:
-      prometheus: http://prometheus-operated.{{ .Release.Namespace }}.svc.cluster.local:9090
+      prometheus: http://vmsingle-victoria-metrics.{{ .Release.Namespace }}.svc.cluster.local:8428
       badges:
         - id: talos_version
           title: Talos
@@ -73,7 +73,7 @@ spec:
 
         - id: cluster_alert_count
           title: Alerts
-          query: alertmanager_alerts{state="active"} - 1 # Ignore Watchdog
+          query: alertmanager_alerts{state="active",namespace="o11y",service="vmalertmanager-victoria-metrics"} - 1 # Ignore Watchdog
           colorExpr: 'colorScale(result, [1.0], ["green", "red"])'
     httpRoute:
       enabled: true

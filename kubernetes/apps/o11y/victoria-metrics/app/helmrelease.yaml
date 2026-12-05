@@ -192,6 +192,9 @@ spec:
           - name: envoy-internal
             namespace: network
       spec:
+        extraArgs:
+          # vllm:cache_config_info has 46 labels; the default limit of 30 drops the series
+          maxLabelsPerTimeseries: "64"
         resources:
           requests:
             cpu: 150m
