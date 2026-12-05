@@ -90,15 +90,30 @@ spec:
           config.yaml: |
             model_list:
               # Thinking on (the model's default): chat and coding
-              - model_name: qwen3.6-35b-a3b
+              - model_name: qwen4-35b-a3b
                 litellm_params:
-                  model: openai/qwen3.6-35b-a3b
+                  model: openai/qwen4-35b-a3b
                   api_base: http://vllm.ai.svc.cluster.local:8000/v1
                   api_key: none
               # Thinking off: lower latency, for Home Assistant voice
+              - model_name: qwen4-35b-a3b-instant
+                litellm_params:
+                  model: openai/qwen4-35b-a3b
+                  api_base: http://vllm.ai.svc.cluster.local:8000/v1
+                  api_key: none
+                  extra_body:
+                    chat_template_kwargs:
+                      enable_thinking: false
+              # Legacy names: Home Assistant Assist and the virtual-key allowlist still send these.
+              # Drop them once both use the qwen4 names.
+              - model_name: qwen3.6-35b-a3b
+                litellm_params:
+                  model: openai/qwen4-35b-a3b
+                  api_base: http://vllm.ai.svc.cluster.local:8000/v1
+                  api_key: none
               - model_name: qwen3.6-35b-a3b-instant
                 litellm_params:
-                  model: openai/qwen3.6-35b-a3b
+                  model: openai/qwen4-35b-a3b
                   api_base: http://vllm.ai.svc.cluster.local:8000/v1
                   api_key: none
                   extra_body:
