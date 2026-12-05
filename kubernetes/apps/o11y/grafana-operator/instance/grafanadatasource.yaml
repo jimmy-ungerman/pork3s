@@ -38,12 +38,12 @@ kind: GrafanaDatasource
 metadata:
   name: victoria-logs
 spec:
+  uid: VictoriaLogs
   instanceSelector:
     matchLabels:
       dashboards: grafana
   datasource:
     type: victoriametrics-logs-datasource
     name: victoria-logs
-    uid: VictoriaLogs
     access: proxy
     url: http://victoria-logs.o11y.svc.cluster.local:9428
