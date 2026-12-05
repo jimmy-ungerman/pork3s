@@ -20,3 +20,4 @@ resources:
   - ./smartctl-exporter/ks.yaml
   - ./talos-logs-relay/ks.yaml
   - ./victoria-logs/ks.yaml
+  - ./victoria-metrics/ks.yaml
