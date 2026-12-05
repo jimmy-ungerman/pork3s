@@ -14,7 +14,7 @@ spec:
     silences:
       enabled: true
       alertmanager:
-        address: http://kube-prometheus-stack-alertmanager.o11y.svc.cluster.local:9093
+        address: http://vmalertmanager-victoria-metrics.o11y.svc.cluster.local:9093
     monitoring:
       serviceMonitor:
         enabled: true
