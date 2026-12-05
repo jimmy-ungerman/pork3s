@@ -31,6 +31,10 @@ spec:
     prometheus-node-exporter:
       enabled: true
       extraArgs:
+        # This list replaces the chart's extraArgs, so the filesystem excludes are repeated here
+        # (same values kube-prometheus-stack ran with)
+        - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
         # iroh's thermal_zone sysfs returns EIO, which fails the whole scrape
         - --no-collector.thermal_zone
     defaultDashboards:

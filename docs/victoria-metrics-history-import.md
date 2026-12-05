@@ -45,7 +45,7 @@ spec:
                       - remote-read
                       - --remote-read-src-addr=http://prometheus-operated.o11y.svc.cluster.local:9090
                       - --remote-read-filter-time-start=2026-11-08T00:00:00Z
-                      - --remote-read-filter-time-end=2026-12-05T05:17:00Z
+                      - --remote-read-filter-time-end=2026-12-05T05:16:59Z
                       - --remote-read-step-interval=day
                       - --remote-read-filter-label=__name__
                       - --remote-read-filter-label-value=.+
