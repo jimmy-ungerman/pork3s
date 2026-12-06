@@ -14,7 +14,7 @@ spec:
     kind: ClusterImageCatalog
     name: postgresql
     major: ${CNPG_MAJOR:=18}
-  enablePDB: ${CNPG_PDB:=false}
+  enablePDB: ${CNPG_PDB:=true}
   enableSuperuserAccess: false
   primaryUpdateMethod: switchover
   affinity:
