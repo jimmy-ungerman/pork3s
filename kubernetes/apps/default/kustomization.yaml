@@ -5,7 +5,6 @@ kind: Kustomization
 namespace: default
 components:
   - ../../components/alerts
-  - ../../components/postgres/secret
 
 resources:
   - ./namespace.yaml
