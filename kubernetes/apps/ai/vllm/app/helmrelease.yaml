@@ -24,7 +24,6 @@ spec:
                 value: 3900
   values:
     defaultPodOptions:
-      runtimeClassName: nvidia
       # Only the tainted AI node (iroh); everything else stays off it
       nodeSelector:
         node.kubernetes.io/ai: "true"
