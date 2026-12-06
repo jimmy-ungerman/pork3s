@@ -4,6 +4,9 @@ apiVersion: tuppr.home-operations.com/v1alpha1
 kind: TalosUpgrade
 metadata:
   name: talos
+  annotations:
+    # Manual 1.15 rollout (just talos upgrade-node); remove once all nodes run the target version
+    tuppr.home-operations.com/suspend: manual Talos 1.15 rollout
 spec:
   talos:
     # renovate: datasource=custom.talos-factory depName=siderolabs/talos
