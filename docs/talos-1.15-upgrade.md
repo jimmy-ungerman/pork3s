@@ -7,7 +7,7 @@ Status as of 2026-12-05. Nothing in this document has been applied to the cluste
 - Talos 1.15 has **no stable release yet**. Latest is `v1.15.0-beta.1` (2026-11-26); 1.14.7 is still the newest stable. onedr0p/home-ops and buroa/home-ops already run `v1.15.0-beta.1`.
 - Recommendation: **wait for 1.15.0 GA** (Renovate's semver rule will open the "talos group" PR on its own, since it ignores prereleases), and use the beta only to rehearse the config. If Jimmy wants to go early, the same plan works with `v1.15.0-beta.1`.
 - The 1.15-only config documents (`EtcdCAConfig`, `EtcdMemberConfig`, `KubePrismConfig.readinessCheck`) cannot be merged while nodes run 1.14: 1.14 rejects the unknown kinds/fields. They go in **after** all four nodes are on 1.15.
-- Plan is three PRs after this one, one node at a time with etcd checks in between.
+- Plan is two PRs after this one (B: version bump, C: 1.15 documents), one node at a time with etcd checks in between.
 
 ## Inventory (read-only, 2026-12-05)
 
@@ -51,7 +51,7 @@ From the 1.15.0-beta.1 release notes, filtered to what matters here:
 5. **`.cluster.etcd` is deprecated** in favour of `EtcdCAConfig` / `EtcdMemberConfig`; the two cannot be mixed. Both are control-plane only. Changing etcd extra args/image/subnets restarts etcd **without a reboot** when applied, so these apply one node at a time with an etcd check in between.
 6. **`machine.ca` stays legacy** (no document replaces it; onedr0p and buroa also keep it).
 7. KubePrism `readinessCheck` needs anonymous `/readyz`; we already allow `/livez`, `/readyz`, `/healthz` in `KubeAuthenticationConfig`.
-8. Secure Boot `lockdown` default change, `talosctl gen ca/crt/csr/key/keypair` removal, `multipath-tools` config move, `ExtensionServiceConfig` mount-path validation, route-ID changes, `selinuxCategories`: none apply (no secure boot, no multipath, no ExtensionServiceConfig, no BGP, SELinux is off).
+8. Secure Boot `lockdown` default change, `talosctl gen ca/crt/csr/key/keypair` removal, `multipath-tools` config move, `ExtensionServiceConfig` mount-path validation, route-ID changes, `selinuxCategories`: none apply (no secure boot, no multipath, no ExtensionServiceConfig, no Talos `BGPInstanceConfig`, SELinux is off). Cilium BGP is separate: it advertises the kube-api VIP `10.7.0.120` (`kube.porkboi.io`, `externalTrafficPolicy: Local`) to peer `10.0.0.1` from `kubernetes/apps/kube-system/cilium/app/networking.yaml`, so it is checked explicitly below.
 9. New `talosctl` writes `0600` files; harmless.
 
 Nothing else in the notes needs a config change before upgrading.
@@ -62,7 +62,7 @@ Nothing else in the notes needs a config change before upgrading.
 - **CI.** The `talos` job runs `just talos validate` with `talosctl@${TALOS_VERSION}`, so the 1.15 documents are only validated correctly once `TALOS_VERSION` is 1.15. That is the reason the version bump and the new documents ship in separate PRs: PR B bumps CI's talosctl, PR C adds the documents.
 - **Local `talosctl` is 1.14.2** (`mise` does not pin it). Install the matching 1.15 client before running anything against the cluster after the first node moves (a 1.14 client cannot read 1.15-only resources such as `etcdmembershipstatus`). _Not done here: I could not install the 1.15 beta client in this session, so none of the 1.15 documents have been validated locally; CI is the first check._
 - **Per-node flow.** `just talos apply-node <node>` renders `cluster.yaml.j2` + role template + node template (schematic id fetched from the factory) and pipes it to `talosctl apply-config`. `just talos upgrade-node <node>` runs `talosctl upgrade -i <installer image> -m powercycle`. tuppr's `TalosUpgrade` does the equivalent in-cluster: serial, drain, upgrade, reboot (`rebootMode: powercycle`), health checks (Snapshot/Restore, CephCluster `HEALTH_OK`, CNPG ready, MiroirVolume Ready), Alertmanager silences (now against vmalertmanager).
-- **Lesson carried over:** after any schematic/installer change run `apply-node` on **every** node first, or tuppr refuses to upgrade. The 1.15 bump changes the installer tag in `UnattendedInstallConfig`, so this applies.
+- **tuppr does not wait for `apply-node`.** tuppr 0.5.16 swaps the version into the node's live installer image and starts as soon as `TalosUpgrade/talos` changes, in its own order and before any etcd snapshot. Earlier experience (tuppr refusing after a schematic change without `apply-node`) is not something to rely on. So `TalosUpgrade/talos` carries the `tuppr.home-operations.com/suspend` annotation (added in PR B) for the whole manual rollout; run `apply-node` on every node anyway so the stored installer image matches.
 - **Observability for checks.** vmsingle at `prometheus.porkboi.io`, vmalertmanager at `alertmanager.porkboi.io`.
 
 ## Proposed order
@@ -86,16 +86,16 @@ Rollout after merge, from an up-to-date `main`:
 0. **Preflight (read-only):** `talosctl etcd status` (3 members, one leader, no learner), `talosctl etcd alarm list`, Ceph `HEALTH_OK`, CNPG ready, Miroir/DRBD `UpToDate`, no firing alerts. Take an etcd snapshot: `talosctl -n 10.3.0.3 etcd snapshot db.snapshot` (**rollback point 0**: restore from snapshot is the last resort). Install a 1.15 `talosctl`.
 1. `just talos apply-node` for **all four** nodes, one at a time. This only rewrites the installer image reference (no reboot expected); check `--dry-run` first. After each, `talosctl get machineconfig` shows the new image and etcd stays healthy.
 2. Upgrade order: **aang → sokka → katara (current etcd leader, last control plane) → iroh.** Rationale: leader moves at most once, and iroh (arm64, NVIDIA, new kernel) goes last so a bad GPU stack cannot block control plane work. Two ways:
-    - tuppr: Flux applies the new `TalosUpgrade`; tuppr goes serially (it picked katara, sokka, aang, iroh last time). To enforce our order, suspend the Flux Kustomization/HelmRelease or use a per-node override rather than trusting the default order.
+    - tuppr: only after the snapshot and with the suspend annotation still on until you want it to run. It goes serially (last time: katara, sokka, aang, iroh), so to enforce our order pin per-node `tuppr.home-operations.com/version` annotations before removing the suspend; otherwise use the manual route below. Suspending the HelmRelease does not stop `Kustomization/tuppr-upgrades`; use the annotation.
     - or manual: `just talos upgrade-node <node>` one at a time (`-m powercycle`, 10m timeout).
-3. **After each node:** `talosctl version` on it; `kubectl get nodes`; `talosctl etcd status` (3 members, no errors, leader stable, raft indexes converging); `talosctl get extensions`; `talosctl read /proc/cmdline` (selinux=0, audit=0 intact); `talosctl dmesg | grep -i -e drbd -e i915 -e nvidia` for module load failures; Cilium agent ready on that node; Ceph back to `HEALTH_OK` before touching the next node; DRBD resources `UpToDate`; CNPG replicas caught up.
-4. **Stop conditions** (do not proceed to next node): etcd member missing/learner/errored, Ceph not OK after ~15 min, DRBD `Inconsistent`, Cilium agent not ready, node NotReady > 10 min.
+3. **After each node:** `talosctl version` on it; `kubectl get nodes`; `talosctl etcd status` (3 members, no errors, leader stable, raft indexes converging); `talosctl get extensions`; `talosctl read /proc/cmdline` (selinux=0, audit=0 intact); `talosctl dmesg | grep -i -e drbd -e i915 -e nvidia` for module load failures; Cilium agent ready on that node; **Cilium BGP peer `10.0.0.1` Established and `10.7.0.120:6443` answering** (a kernel-7 node can withdraw the API VIP while agents stay Ready); Ceph back to `HEALTH_OK` before touching the next node; DRBD resources `UpToDate`; CNPG replicas caught up.
+4. **Stop conditions** (do not proceed to next node): etcd member missing/learner/errored, Ceph not OK after ~15 min, DRBD `Inconsistent`, Cilium agent not ready, BGP peer not Established or `10.7.0.120:6443` not answering, node NotReady > 10 min.
 
 **Rollback points:**
 
 - Before a node reboots: nothing changed; revert the PR.
 - After a node reboots on 1.15: Talos keeps the previous boot entry; `talosctl rollback -n <node>` returns it to 1.14.7 (A/B boot). A failed boot also falls back automatically.
-- Control plane: because 1.14.7 → 1.15 is supported both ways inside the 1.15 `MaximumHostDowngradeVersion` window, a mixed-version cluster is fine while paused, but do not leave it mixed for long, and **do not merge PR C until all four are on 1.15**.
+- Control plane: a 1.15 host can go back to 1.14 because `talos114.MaximumHostDowngradeVersion` is 1.16.0 (not inclusive); 1.15's own 1.17.0 constant only bounds downgrades _to_ 1.15. A mixed-version cluster is fine while paused, but do not leave it mixed for long, and **do not merge PR C until all four are on 1.15**.
 - Whole-cluster: etcd snapshot from step 0.
 
 ### PR C: adopt the 1.15-only documents (after PR B is fully rolled out)
