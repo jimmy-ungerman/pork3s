@@ -64,7 +64,8 @@ spec:
           [{
             "name": "iot",
             "namespace": "kube-system",
-            "ips": ["10.5.0.25/24"]
+            "ips": ["10.5.0.25/24"],
+            "mac": "3a:f2:c8:91:b7:25"
           }]
       securityContext:
         runAsNonRoot: true
