@@ -10,13 +10,13 @@ spec:
     endpointURL: http://nas.porkboi.io:30188
     s3Credentials:
       accessKeyId:
-        name: cnpg-backup-secret
+        name: ${APP}-postgres-s3
         key: AWS_ACCESS_KEY_ID
       secretAccessKey:
-        name: cnpg-backup-secret
+        name: ${APP}-postgres-s3
         key: AWS_SECRET_ACCESS_KEY
       region:
-        name: cnpg-backup-secret
+        name: ${APP}-postgres-s3
         key: AWS_REGION
     data:
       compression: zstd
@@ -29,4 +29,4 @@ spec:
         cpu: 10m
       limits:
         memory: 256Mi
-  retentionPolicy: ${CNPG_RETENTION:=14d}
+  retentionPolicy: 14d

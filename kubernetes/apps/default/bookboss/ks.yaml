@@ -6,7 +6,7 @@ metadata:
   name: bookboss
 spec:
   components:
-    - ../../../../components/postgres/cluster
+    - ../../../../components/cnpg
   dependsOn:
     - name: cloudnative-pg-catalog
       namespace: cnpg-system
