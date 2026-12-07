@@ -9,20 +9,6 @@ spec:
     kind: OCIRepository
     name: victoria-metrics
   interval: 1h
-  # The subchart takes this label from its appVersion, not image.tag. Remove with the node-exporter image pin.
-  postRenderers:
-    - kustomize:
-        patches:
-          - target:
-              kind: DaemonSet
-              name: victoria-metrics-prometheus-node-exporter
-            patch: |-
-              - op: replace
-                path: /metadata/labels/app.kubernetes.io~1version
-                value: 1.13.1
-              - op: replace
-                path: /spec/template/metadata/labels/app.kubernetes.io~1version
-                value: 1.13.1
   valuesFrom:
     - kind: ConfigMap
       name: flux-metrics-configmap
@@ -44,17 +30,7 @@ spec:
       enabled: true
     prometheus-node-exporter:
       enabled: true
-      # The chart ships 1.12.1, which hangs forever on iroh's cpuinfo_avg_freq (prometheus/node_exporter#3791).
-      # Drop this pin, and the version label patch in postRenderers, when upgrading to chart 0.100.0 or newer.
-      # On that upgrade also remove the two filesystem excludes from extraArgs: defaultArgs sets them, and
-      # node-exporter refuses to start with duplicate flags.
-      image:
-        tag: v1.13.1
       extraArgs:
-        # This list replaces the chart's extraArgs, so the filesystem excludes are repeated here
-        # (same values kube-prometheus-stack ran with)
-        - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
-        - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
         # iroh's thermal_zone sysfs returns EIO, which fails the whole scrape
         - --no-collector.thermal_zone
         # iroh's mlx5 devices make the sysfs infiniband read hang intermittently; hung handlers
@@ -62,26 +38,31 @@ spec:
         - --no-collector.infiniband
     defaultDashboards:
       dashboards:
-        k8s-resources-multicluster:
-          enabled: false
-        k8s-resources-windows-cluster:
-          enabled: false
-        k8s-resources-windows-namespace:
-          enabled: false
-        k8s-resources-windows-pod:
-          enabled: false
-        k8s-windows-cluster-rsrc-use:
-          enabled: false
-        k8s-windows-node-rsrc-use:
-          enabled: false
-        nodes-aix:
-          enabled: false
-        nodes-darwin:
-          enabled: false
-        prometheus:
-          enabled: false
-        prometheus-remote-write:
-          enabled: false
+        # Off by default since chart 0.100.0; kept so the upgrade doesn't delete them
+        apiserver:
+          enabled: true
+        k8s-resources-cluster:
+          enabled: true
+        k8s-resources-namespace:
+          enabled: true
+        k8s-resources-node:
+          enabled: true
+        k8s-resources-nodes-overview:
+          enabled: true
+        k8s-resources-pod:
+          enabled: true
+        k8s-resources-workload:
+          enabled: true
+        k8s-resources-workloads-namespace:
+          enabled: true
+        node-cluster-rsrc-use:
+          enabled: true
+        node-rsrc-use:
+          enabled: true
+        nodes:
+          enabled: true
+        persistentvolumesusage:
+          enabled: true
       grafanaOperator:
         enabled: true
         spec:
