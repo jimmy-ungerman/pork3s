@@ -30,6 +30,10 @@ spec:
       enabled: true
     prometheus-node-exporter:
       enabled: true
+      # The chart ships 1.12.1, which hangs forever on iroh's cpuinfo_avg_freq (prometheus/node_exporter#3791).
+      # Drop this once the chart's node-exporter is 1.13.1 or newer.
+      image:
+        tag: v1.13.1
       extraArgs:
         # This list replaces the chart's extraArgs, so the filesystem excludes are repeated here
         # (same values kube-prometheus-stack ran with)
