@@ -9,6 +9,20 @@ spec:
     kind: OCIRepository
     name: victoria-metrics
   interval: 1h
+  # The subchart takes this label from its appVersion, not image.tag. Remove with the node-exporter image pin.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: DaemonSet
+              name: victoria-metrics-prometheus-node-exporter
+            patch: |-
+              - op: replace
+                path: /metadata/labels/app.kubernetes.io~1version
+                value: 1.13.1
+              - op: replace
+                path: /spec/template/metadata/labels/app.kubernetes.io~1version
+                value: 1.13.1
   valuesFrom:
     - kind: ConfigMap
       name: flux-metrics-configmap
@@ -31,7 +45,9 @@ spec:
     prometheus-node-exporter:
       enabled: true
       # The chart ships 1.12.1, which hangs forever on iroh's cpuinfo_avg_freq (prometheus/node_exporter#3791).
-      # Drop this once the chart's node-exporter is 1.13.1 or newer.
+      # Drop this pin, and the version label patch in postRenderers, when upgrading to chart 0.100.0 or newer.
+      # On that upgrade also remove the two filesystem excludes from extraArgs: defaultArgs sets them, and
+      # node-exporter refuses to start with duplicate flags.
       image:
         tag: v1.13.1
       extraArgs:
