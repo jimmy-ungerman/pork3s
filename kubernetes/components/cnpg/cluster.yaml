@@ -8,50 +8,47 @@ metadata:
     # Recovery-first bootstrap archives into the same serverName it restores from, so the empty-archive check has to be skipped.
     cnpg.io/skipEmptyWalArchiveCheck: enabled
 spec:
-  instances: ${CNPG_INSTANCES:=2}
+  instances: 2
   imageCatalogRef:
     apiGroup: postgresql.cnpg.io
     kind: ClusterImageCatalog
     name: postgresql
     major: ${CNPG_MAJOR:=18}
-  enablePDB: ${CNPG_PDB:=true}
-  enableSuperuserAccess: false
-  primaryUpdateMethod: switchover
-  affinity:
-    podAntiAffinityType: required
   postgresql:
     synchronous:
       method: any
       number: 1
       dataDurability: preferred
+  primaryUpdateMethod: switchover
+  affinity:
+    podAntiAffinityType: required
+  storage:
+    size: ${CNPG_CAPACITY:=5Gi}
+    storageClass: ceph-block
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
   # Rebuilds from the backup when the cluster is recreated. A brand new app has no backup yet, so add
-  # ../../../../components/postgres/initdb to its Kustomization until the first base backup exists.
+  # ../../../../components/cnpg/initdb to its Kustomization until the first base backup exists.
   bootstrap:
     recovery:
       source: ${APP}-postgres-backup
-      database: ${CNPG_DATABASE:=${APP}}
-      owner: ${CNPG_OWNER:=${APP}}
+      database: ${APP}
   # pg_upgrade restarts the timeline at 1, so every app and major archives to its own folder (<app>-pg18, <app>-pg19...), because all apps share one bucket path.
   # Clusters that predate this keep their original folder by pinning CNPG_SERVER in their Kustomization.
-  # To restore from another folder (e.g. a major upgrade), set CNPG_SOURCE_SERVER.
   externalClusters:
     - name: ${APP}-postgres-backup
       plugin:
         name: barman-cloud.cloudnative-pg.io
         parameters:
           barmanObjectName: ${APP}-postgres
-          serverName: ${CNPG_SOURCE_SERVER:=${CNPG_SERVER:=${APP}-pg${CNPG_MAJOR:=18}}}
+          serverName: ${CNPG_SERVER:=${APP}-pg${CNPG_MAJOR:=18}}
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: ${APP}-postgres
         serverName: ${CNPG_SERVER:=${APP}-pg${CNPG_MAJOR:=18}}
-  resources:
-    requests:
-      cpu: ${CNPG_CPU:=50m}
-    limits:
-      memory: ${CNPG_MEMORY:=1Gi}
-  storage:
-    size: ${CNPG_CAPACITY:=5Gi}
-    storageClass: ${CNPG_STORAGECLASS:=ceph-block}

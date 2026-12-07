@@ -8,7 +8,7 @@ spec:
   components:
     - ../../../../components/dragonfly
     - ../../../../components/kopiur/backup
-    - ../../../../components/postgres/cluster
+    - ../../../../components/cnpg
   dependsOn:
     - name: dragonfly-operator
       namespace: dragonfly-system

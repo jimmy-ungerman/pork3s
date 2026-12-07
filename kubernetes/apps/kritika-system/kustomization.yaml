@@ -6,7 +6,6 @@ namespace: kritika-system
 
 components:
   - ../../components/alerts
-  - ../../components/postgres/secret
 
 resources:
   - ./namespace.yaml
