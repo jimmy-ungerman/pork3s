@@ -9,11 +9,6 @@ spec:
     kind: OCIRepository
     name: talos-logs-relay
   interval: 1h
-  # The new chart labels pods app.kubernetes.io/name=fluent-bit-collector, and a
-  # DaemonSet selector is immutable. Force recreates it on the chart switch
-  # (a short gap in log relaying; Talos retries). Drop this afterwards.
-  upgrade:
-    force: true
   # The chart has no clusterIP value, and Talos needs a fixed address, so pin it
   # here. talos/cluster.yaml.j2 repeats this IP, because the host network
   # namespace cannot resolve cluster DNS. The pod stamps its own node name, so
