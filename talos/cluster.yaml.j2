@@ -49,6 +49,9 @@ installer:
 apiVersion: v1alpha1
 kind: FilesystemTrimConfig
 interval: 168h0m0s
+# The 870 EVO system disks only take unqueued TRIM, so one big pass stalls etcd
+chunkSize: 1GiB
+chunkDelay: 500ms
 ---
 apiVersion: v1alpha1
 kind: FilesystemScrubConfig
