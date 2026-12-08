@@ -1,0 +1,52 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
+name: TensorFold Image
+
+# Builds the arm64 image for the Spark from Mia's AI Lab recipe, which publishes no image of its own.
+# To update: review the upstream diff, change RECIPE_COMMIT, then pin the new digest in
+# kubernetes/apps/ai/tensorfold/app/helmrelease.yaml.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  RECIPE_REPO: https://github.com/MiaAI-Lab/Qwen4-35B-FP8-DGX-Spark
+  RECIPE_COMMIT: 9d5ad0d9143afea23876a37e557eddc2b4670fc4 # Full SHA: a short one could be shadowed by a tag
+  IMAGE: ghcr.io/jimmy-ungerman/tensorfold-qwen4
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 180
+    permissions:
+      packages: write
+    steps:
+      - name: Fetch Recipe
+        run: |
+          git clone --quiet "$RECIPE_REPO" recipe
+          git -C recipe checkout --quiet --detach "$RECIPE_COMMIT"
+          test "$(git -C recipe rev-parse HEAD)" = "$RECIPE_COMMIT"
+
+      # The build gets no secrets; the registry login happens after it
+      - name: Build Image
+        run: |
+          docker build \
+            --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
+            --label "org.opencontainers.image.revision=$(git -C recipe rev-parse HEAD)" \
+            --tag "${IMAGE}:${RECIPE_COMMIT:0:7}" \
+            --file recipe/TensorFold/Dockerfile.source \
+            recipe/TensorFold
+
+      - name: Push Image
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "${IMAGE}:${RECIPE_COMMIT:0:7}"
+          docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${RECIPE_COMMIT:0:7}" | tee -a "$GITHUB_STEP_SUMMARY"

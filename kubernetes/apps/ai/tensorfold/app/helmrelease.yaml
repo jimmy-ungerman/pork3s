@@ -1,0 +1,217 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: tensorfold
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: tensorfold
+  interval: 1h
+  timeout: 65m # Covers the 60 min startup probe plus scheduling and image pull time
+  postRenderers:
+    # app-template cannot set progressDeadlineSeconds, and the default (10 min) marks the
+    # Deployment stalled while the model is still downloading and loading, which fails Helm early
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: tensorfold
+            patch: |
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 3900
+  values:
+    defaultPodOptions:
+      # Only the tainted AI node (iroh); everything else stays off it
+      nodeSelector:
+        node.kubernetes.io/ai: "true"
+      tolerations:
+        - key: ai
+          operator: Equal
+          value: "true"
+          effect: NoSchedule
+
+    controllers:
+      tensorfold:
+        strategy: Recreate # One GPU: never run two pods at once
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Does what the recipe's start.sh does on the host: fetch the pinned weights, and give the
+          # checkpoint the tokenizer.json and chat template TensorFold needs. Those go in a folder of
+          # symlinks so the Hugging Face snapshot stays as vLLM expects it.
+          prepare:
+            image:
+              repository: vllm/vllm-openai # Already on the node; used only for the hf CLI
+              tag: qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                hf download Qwen/Qwen4-35B-A3B-FP8 --revision "$MODEL_REVISION" --max-workers 4
+                hf download RadixArk/Qwen4-35B-A3B-Dflash2 --revision "$DRAFTER_REVISION" --max-workers 4
+                snapshot="$HF_HOME/hub/models--Qwen--Qwen4-35B-A3B-FP8/snapshots/$MODEL_REVISION"
+                mkdir -p /models/tensorfold/model /models/tensorfold/home
+                ln -sfn "$snapshot"/* /models/tensorfold/model/
+                for file in tokenizer.json chat_template.jinja; do
+                  rm -f "/models/tensorfold/model/$file"
+                  cp -L "$snapshot/tokenizer-compat/$file" "/models/tensorfold/model/$file"
+                done
+                chown 1000:1000 /models/tensorfold/home
+            env:
+              HF_HOME: /models/huggingface
+              HF_HUB_DISABLE_XET: "1"
+              MODEL_REVISION: 4d35041fcd017a5608bd83bb65388757919d029c
+              DRAFTER_REVISION: 162f0a55c9d0649a91eaf7d4514df15f6c5c95c8
+        containers:
+          app:
+            image:
+              repository: ghcr.io/jimmy-ungerman/tensorfold-qwen4 # Built by .github/workflows/tensorfold-image.yaml
+              tag: 9d5ad0d@sha256:f65d2165aeb8b6c3546ecacab96bba09997d455727b1af695694dcd68d34cf98
+            # Flags and TF_* settings are the defaults of the recipe's scripts/config.sh and start.sh
+            # (github.com/MiaAI-Lab/Qwen4-35B-FP8-DGX-Spark), except where noted
+            args:
+              - serve
+              - /models/tensorfold/model
+              - --name
+              - qwen4-35b-a3b # Recipe: Qwen4-35B-FP8; this is the name LiteLLM already sends
+              - --alias
+              - Qwen4-35B-FP8
+              - --host
+              - 0.0.0.0
+              - --port
+              - "8888"
+              - --context
+              - "524288"
+              - --kv-cache
+              - fp8
+              - --parallel
+              - "16"
+              - --max-tokens
+              - "8192"
+              - --temperature
+              - "0.6"
+              - --top-p
+              - "0.95"
+              - --top-k
+              - "20"
+              - --backend
+              - cuda
+              - --prompt-cache-gib
+              - "16"
+              - --thinking
+              - --vision
+              - --vision-max-images
+              - "50"
+              - --drafter
+              - /models/huggingface/hub/models--RadixArk--Qwen4-35B-A3B-Dflash2/snapshots/162f0a55c9d0649a91eaf7d4514df15f6c5c95c8
+            env:
+              HOME: /models/tensorfold/home # Writable, for prepared weight packs
+              HF_HOME: /models/huggingface
+              # Recipe: 2. Raised because this node also runs Talos, kubelet, Whisper and Piper
+              TENSORFOLD_MEMORY_RESERVE_GIB: "8"
+              TENSORFOLD_PREFILL_SHARE: "0.68"
+              TF_FLASHNEXT_TAP: "6"
+              TF_FLASHNEXT_KV_PAGES: "256"
+              TF_FLASHNEXT_KV_PAGES_ALL: "0"
+              TF_FLASHNEXT_CONFIDENCE: "-0.35"
+              TF_FLASHNEXT_DRAFTS: "6"
+              TF_FLASHNEXT_DRAFTS_GREEDY: "8"
+              TF_FLASHNEXT_GRAPH_TAIL: "1"
+              TF_FLASHNEXT_DECODE_GRAPH: "0" # DFlash2 cannot run with decode graphs
+              TF_FLASHNEXT_WINDOW_GRAPH_PARITY: "1"
+              TF_FLASHNEXT_GATHER_EARLY: "1"
+              TF_FLASHNEXT_PREFILL_MTP_LEAN: "1"
+              TF_FLASHNEXT_GDN_CHAIN_TPR: "0"
+              TF_FLASHNEXT_WARM_AHEAD: "1"
+              TF_FLASHNEXT_FUSED_SPLIT: "1"
+              TF_FLASHNEXT_ATTN_LANES: "1"
+              TF_FLASHNEXT_DENSE_FP8: "1"
+              TF_FLASHNEXT_HC_FP8: "1"
+              TF_FLASHNEXT_HEAD_FP8: "1"
+              TF_FLASHNEXT_POOLED_FP8: "1"
+              TF_FLASHNEXT_MOE_DECODE_FP8: "1"
+              TF_FLASHNEXT_CHUNK: "4352"
+              TF_QMMF_HALF_BN: "1"
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8888
+                  periodSeconds: 10
+                  failureThreshold: 360
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 30
+                  failureThreshold: 6
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 10
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 1000
+              runAsGroup: 1000
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 2
+                memory: 8Gi
+              limits:
+                nvidia.com/gpu: 1
+
+    service:
+      app:
+        controller: tensorfold
+        primary: true
+        ports:
+          http:
+            port: *port
+
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: http
+            path: /metrics
+            interval: 30s
+
+    persistence:
+      models:
+        type: hostPath
+        hostPath: /var/lib/ai-models # Shared with vLLM, so the weights are downloaded once
+        hostPathType: DirectoryOrCreate
+        advancedMounts:
+          tensorfold:
+            prepare:
+              - path: /models
+            app:
+              - path: /models/huggingface
+                subPath: huggingface
+                readOnly: true
+              - path: /models/tensorfold
+                subPath: tensorfold
+      shm:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 4Gi
+        advancedMounts:
+          tensorfold:
+            app:
+              - path: /dev/shm
