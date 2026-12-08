@@ -10,13 +10,13 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions: {}
 
 env:
   RECIPE_REPO: https://github.com/MiaAI-Lab/Qwen4-35B-FP8-DGX-Spark
-  RECIPE_COMMIT: 9d5ad0d
+  RECIPE_COMMIT: 9d5ad0d9143afea23876a37e557eddc2b4670fc4 # Full SHA: a short one could be shadowed by a tag
   IMAGE: ghcr.io/jimmy-ungerman/tensorfold-qwen4
 
 jobs:
@@ -31,6 +31,7 @@ jobs:
         run: |
           git clone --quiet "$RECIPE_REPO" recipe
           git -C recipe checkout --quiet --detach "$RECIPE_COMMIT"
+          test "$(git -C recipe rev-parse HEAD)" = "$RECIPE_COMMIT"
 
       # The build gets no secrets; the registry login happens after it
       - name: Build Image
@@ -38,7 +39,7 @@ jobs:
           docker build \
             --label "org.opencontainers.image.source=${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}" \
             --label "org.opencontainers.image.revision=$(git -C recipe rev-parse HEAD)" \
-            --tag "${IMAGE}:${RECIPE_COMMIT}" \
+            --tag "${IMAGE}:${RECIPE_COMMIT:0:7}" \
             --file recipe/TensorFold/Dockerfile.source \
             recipe/TensorFold
 
@@ -47,5 +48,5 @@ jobs:
           TOKEN: ${{ github.token }}
         run: |
           echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-          docker push "${IMAGE}:${RECIPE_COMMIT}"
-          docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${RECIPE_COMMIT}" | tee -a "$GITHUB_STEP_SUMMARY"
+          docker push "${IMAGE}:${RECIPE_COMMIT:0:7}"
+          docker inspect --format '{{index .RepoDigests 0}}' "${IMAGE}:${RECIPE_COMMIT:0:7}" | tee -a "$GITHUB_STEP_SUMMARY"
