@@ -34,13 +34,14 @@ spec:
             summary: >-
               TensorFold has had requests waiting for 10 minutes; the model is saturated
 
-        - alert: TensorfoldPreemptions
-          expr: increase(tensorfold:preemptions_total{job="tensorfold"}[15m]) > 0
+        # Not preemptions_total: TensorFold also counts routine background yields there
+        - alert: TensorfoldMemoryShort
+          expr: min_over_time(sum(tensorfold:requests_waiting_by_reason{job="tensorfold", reason=~"memory_pressure|memory_floor|kv_pool|pool_room"})[10m:1m]) > 0
           labels:
             severity: warning
           annotations:
             summary: >-
-              TensorFold is requeueing requests because memory is short
+              TensorFold has had requests waiting on memory for 10 minutes
 
         - alert: AiGpuTemperatureHigh
           expr: DCGM_FI_DEV_GPU_TEMP_CELSIUS{hostname="iroh"} > 85
