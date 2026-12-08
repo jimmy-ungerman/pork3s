@@ -97,6 +97,17 @@ contents: |
   rsize=1048576
   wsize=1048576
 ---
+# Powers the node off when the NUT server on the NAS orders a shutdown (UPS on battery)
+apiVersion: v1alpha1
+kind: ExtensionServiceConfig
+name: nut-client
+configFiles:
+  - content: |-
+      MONITOR ups@nas.porkboi.io 1 talos {{ "{{ op://kube-secrets/nut/password }}" }} secondary
+      SHUTDOWNCMD "/sbin/poweroff"
+      SHUTDOWNEXIT no
+    mountPath: /usr/local/etc/nut/upsmon.conf
+---
 apiVersion: v1alpha1
 kind: CRICustomizationConfig
 name: containerd
