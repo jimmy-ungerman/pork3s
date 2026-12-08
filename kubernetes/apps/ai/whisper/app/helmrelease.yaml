@@ -12,7 +12,7 @@ spec:
   timeout: 10m
   values:
     defaultPodOptions:
-      # Same AI node as vLLM; speech-to-text runs on its CPU cores, leaving the GPU to the LLM
+      # Same AI node as TensorFold; speech-to-text runs on its CPU cores, leaving the GPU to the LLM
       nodeSelector:
         node.kubernetes.io/ai: "true"
       tolerations:

@@ -41,10 +41,10 @@ spec:
         initContainers:
           # Does what the recipe's start.sh does on the host: fetch the pinned weights, and give the
           # checkpoint the tokenizer.json and chat template TensorFold needs. Those go in a folder of
-          # symlinks so the Hugging Face snapshot stays as vLLM expects it.
+          # symlinks so the Hugging Face snapshot stays as downloaded.
           prepare:
             image:
-              repository: vllm/vllm-openai # Already on the node; used only for the hf CLI
+              repository: vllm/vllm-openai # Used only for its hf CLI
               tag: qwen4@sha256:63a160daa7b2c7eac713d2097c6d84d52d4ccf9a935788acdd610a563d39d286
             command:
               - /bin/sh
@@ -196,7 +196,7 @@ spec:
     persistence:
       models:
         type: hostPath
-        hostPath: /var/lib/ai-models # Shared with vLLM, so the weights are downloaded once
+        hostPath: /var/lib/ai-models # Weights are cached on the node across restarts
         hostPathType: DirectoryOrCreate
         advancedMounts:
           tensorfold:

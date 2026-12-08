@@ -208,7 +208,7 @@ spec:
             namespace: network
       spec:
         extraArgs:
-          # vllm:cache_config_info has 46 labels; the default limit of 30 drops the series
+          # Raised for a 46-label series; the default limit of 30 silently drops wide ones
           maxLabelsPerTimeseries: "64"
         resources:
           requests:

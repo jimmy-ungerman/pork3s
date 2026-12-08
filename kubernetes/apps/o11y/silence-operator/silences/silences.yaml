@@ -50,7 +50,7 @@ kind: Silence
 metadata:
   name: iroh-memory-high-utilization
 spec:
-  # iroh is a GB10 with unified CPU/GPU memory; vLLM reserves ~70% for the GPU
+  # iroh is a GB10 with unified CPU/GPU memory; the model server takes most of it for the GPU
   # (plus model page cache), so ~90% used is the steady state
   matchers:
     - name: alertname

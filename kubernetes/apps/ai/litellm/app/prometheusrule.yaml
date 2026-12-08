@@ -35,4 +35,4 @@ spec:
             severity: warning
           annotations:
             summary: >-
-              Over 25% of LiteLLM requests are failing with a 5xx; check the vLLM backend
+              Over 25% of LiteLLM requests are failing with a 5xx; check the TensorFold backend
