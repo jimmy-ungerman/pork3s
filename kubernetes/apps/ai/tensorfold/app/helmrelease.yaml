@@ -201,12 +201,25 @@ spec:
           tensorfold:
             prepare:
               - path: /models
+      # Separate volumes, not subPaths: on Talos a subPath of a hostPath outside the kubelet's
+      # mounts is silently an empty directory
+      weights:
+        type: hostPath
+        hostPath: /var/lib/ai-models/huggingface
+        hostPathType: Directory
+        advancedMounts:
+          tensorfold:
             app:
               - path: /models/huggingface
-                subPath: huggingface
                 readOnly: true
+      work:
+        type: hostPath
+        hostPath: /var/lib/ai-models/tensorfold
+        hostPathType: DirectoryOrCreate
+        advancedMounts:
+          tensorfold:
+            app:
               - path: /models/tensorfold
-                subPath: tensorfold
       shm:
         type: emptyDir
         medium: Memory
