@@ -76,6 +76,10 @@ spec:
           folder: o11y
     defaultRules:
       rules:
+        NodeMemoryHighUtilization:
+          spec:
+            # The NAS keeps most of its memory in the ZFS ARC, which it can shrink to c_min, so count that part as available
+            expr: 100 - (node_memory_MemAvailable_bytes{job="node-exporter"} + ((node_zfs_arc_size{job="node-exporter"} - node_zfs_arc_c_min{job="node-exporter"}) or node_memory_MemTotal_bytes{job="node-exporter"} * 0)) / node_memory_MemTotal_bytes{job="node-exporter"} * 100 > 90
         RecordingRulesNoData:
           spec:
             # The kube-scheduler quantile rules often have no samples
