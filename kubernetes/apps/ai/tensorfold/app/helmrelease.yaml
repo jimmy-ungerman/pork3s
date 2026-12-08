@@ -110,8 +110,9 @@ spec:
             env:
               HOME: /models/tensorfold/home # Writable, for prepared weight packs
               HF_HOME: /models/huggingface
-              # Recipe: 2. Raised because this node also runs Talos, kubelet, Whisper and Piper
-              TENSORFOLD_MEMORY_RESERVE_GIB: "8"
+              # Recipe: 2. Covers what the other pods on this node can grow after startup (about 3.3 GiB,
+              # from their 7-day peaks) plus a margin; memory already in use at startup is not counted
+              TENSORFOLD_MEMORY_RESERVE_GIB: "5"
               TENSORFOLD_PREFILL_SHARE: "0.68"
               TF_FLASHNEXT_TAP: "6"
               TF_FLASHNEXT_KV_PAGES: "256"
