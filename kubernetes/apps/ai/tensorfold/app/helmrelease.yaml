@@ -203,11 +203,12 @@ spec:
             prepare:
               - path: /models
       # Separate volumes, not subPaths: on Talos a subPath of a hostPath outside the kubelet's
-      # mounts is silently an empty directory
+      # mounts is silently an empty directory. For the same reason the kubelet cannot see these
+      # folders, so a "Directory" type check fails after a reboot: keep DirectoryOrCreate
       weights:
         type: hostPath
         hostPath: /var/lib/ai-models/huggingface
-        hostPathType: Directory
+        hostPathType: DirectoryOrCreate
         advancedMounts:
           tensorfold:
             app:
