@@ -64,7 +64,7 @@ jobs:
       }}
     needs: extract-images
     name: Pull Images
-    runs-on: ${{ github.event.repository.name }}-runner
+    runs-on: pork3s-runner
     permissions:
       contents: read
     strategy:

@@ -3,7 +3,7 @@
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
-  name: &name pork-zoomies
+  name: &name pork3s-runner
 spec:
   chartRef:
     kind: OCIRepository
@@ -11,7 +11,7 @@ spec:
   interval: 1h
   values:
     githubConfigUrl: https://github.com/jimmy-ungerman/pork3s
-    githubConfigSecret: pork-zoomies-secret
+    githubConfigSecret: pork3s-runner-secret
     minRunners: 1
     maxRunners: 3
     containerMode:
