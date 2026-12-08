@@ -8,6 +8,8 @@ resources:
   - ./helmrelease.yaml
   - ./ocirepository.yaml
   - ./scrapeconfig.yaml
+  - ./snapshotpolicy.yaml
+  - ./snapshotschedule.yaml
 configMapGenerator:
   - name: flux-metrics-configmap
     files:
