@@ -11,7 +11,7 @@ spec:
         - alert: KritikaChatGPTFallbackSustained
           expr: |
             (
-              sum(increase(kritika_model_calls_total{model="xai/grok-4.7", role="review", outcome="ok"}[1h]))
+              sum(increase(kritika_model_calls_total{model=~"anthropic/.*", role="review", outcome="ok"}[1h]))
               /
               sum(increase(kritika_model_calls_total{role="review", outcome="ok"}[1h]))
             ) > 0.25
@@ -22,17 +22,17 @@ spec:
             severity: warning
           annotations:
             summary: >-
-              Over 25% of Kritika review calls in the last hour were answered by xai/grok-4.7, the paid fallback for
+              Over 25% of Kritika review calls in the last hour were answered by Claude, the paid fallback for
               chatgpt/~sol-latest; check the kritika logs for "model call failed; trying the fallback" and
               subscription_sharing_usage_limit_exceeded
-        - alert: KritikaGrokExhausted
+        - alert: KritikaClaudeFailing
           expr: |
-            sum(increase(kritika_model_calls_total{model="xai/grok-4.7", outcome="error"}[30m])) > 0
+            sum(increase(kritika_model_calls_total{model=~"anthropic/.*", outcome="error"}[30m])) > 0
             unless
-            sum(increase(kritika_model_calls_total{model="xai/grok-4.7", outcome="ok"}[30m])) > 0
+            sum(increase(kritika_model_calls_total{model=~"anthropic/.*", outcome="ok"}[30m])) > 0
           labels:
             severity: warning
           annotations:
             summary: >-
-              Calls to xai/grok-4.7 are failing and none have succeeded in 30 minutes; the xAI credits are probably
-              used up, so check the kritika logs and remove the xai fallback
+              Calls to Claude are failing and none have succeeded in 30 minutes; check the Anthropic credit balance
+              and the kritika logs

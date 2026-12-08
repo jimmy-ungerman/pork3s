@@ -30,12 +30,12 @@ spec:
           password: { env: KRITIKA_AUTH_ADMIN_PASSWORD }
       review:
         model: chatgpt/~sol-latest
-        fallback: xai/grok-4.7
+        fallback: anthropic/~sonnet-latest
         effort: medium
         approve: true
       confidence:
         model: anthropic/~sonnet-latest
-        fallback: xai/grok-4.7
+        fallback: chatgpt/~sol-latest
         effort: low
       embedding:
         model: openrouter/voyageai/voyage-code-4
@@ -57,12 +57,6 @@ spec:
             ~sonnet-latest: { input: 2, output: 10, cacheRead: 0.2, cacheWrite: 2.5 }
         chatgpt: { type: chatgpt }
         openrouter: { type: openrouter, apiKey: { env: KRITIKA_OPENROUTER_API_KEY } }
-        xai:
-          type: openai
-          baseUrl: https://api.x.ai/v1
-          apiKey: { env: KRITIKA_XAI_API_KEY }
-          pricing:
-            grok-4.7: { input: 2, output: 6, cacheRead: 0.5 }
       egress:
         allow: ["*"]
         deny: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, "*.internal"]
