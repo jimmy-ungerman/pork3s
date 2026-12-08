@@ -1,0 +1,13 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: tensorfold
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  # TensorFold's own dashboard, from the same recipe commit the image is built from
+  url: https://raw.githubusercontent.com/MiaAI-Lab/Qwen4-35B-FP8-DGX-Spark/9d5ad0d9143afea23876a37e557eddc2b4670fc4/TensorFold/packaging/grafana/tensorfold-engine.json
