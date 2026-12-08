@@ -6,13 +6,10 @@ name: TensorFold Image
 # To update: review the upstream diff, change RECIPE_COMMIT, then pin the new digest in
 # kubernetes/apps/ai/tensorfold/app/helmrelease.yaml.
 on:
-  pull_request:
-    paths:
-      - .github/workflows/tensorfold-image.yaml
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions: {}
@@ -24,7 +21,6 @@ env:
 
 jobs:
   build:
-    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     name: Build
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 180
