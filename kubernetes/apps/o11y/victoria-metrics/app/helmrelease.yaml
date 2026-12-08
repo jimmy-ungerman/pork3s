@@ -289,6 +289,17 @@ spec:
                 expr: count(time() - container_last_seen{image=~"(docker.io).*",container!=""} < 30) > 100
                 labels:
                   severity: critical
+      jetkvm-rules:
+        groups:
+          - name: jetkvm
+            rules:
+              - alert: JetKvmDcPowerOff
+                annotations:
+                  summary: The DC power output of {{$labels.instance}} is off, so its node has no power
+                expr: jetkvm_dc_power_state{job="jetkvm"} == 0
+                for: 5m
+                labels:
+                  severity: critical
       network-rules:
         groups:
           - name: network
