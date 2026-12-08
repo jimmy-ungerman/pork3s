@@ -36,6 +36,7 @@ spec:
     controllers:
       vllm:
         forceRename: vllm
+        replicas: 0 # The GPU is with tensorfold; to go back, revert the PR that added it
         strategy: Recreate # One GPU: never run two pods at once
         annotations:
           reloader.stakater.com/auto: "true"

@@ -1,0 +1,52 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: tensorfold-rules
+spec:
+  groups:
+    - name: tensorfold.rules
+      rules:
+        - alert: TensorfoldUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="ai", deployment="tensorfold"} == 0
+          for: 60m # Matches the startup probe (failureThreshold 360 x 10s)
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              TensorFold has had no ready pod for 60 minutes; Open WebUI, opencode and Home Assistant Assist have no model (qwen4-35b-a3b)
+
+        - alert: TensorfoldMetricsDown
+          expr: up{job="tensorfold"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              TensorFold metrics are not being scraped
+
+        - alert: TensorfoldRequestsQueued
+          expr: avg_over_time(tensorfold:requests_waiting{job="tensorfold"}[10m]) > 4
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              TensorFold has had requests waiting for 10 minutes; the model is saturated
+
+        - alert: TensorfoldPreemptions
+          expr: increase(tensorfold:preemptions_total{job="tensorfold"}[15m]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              TensorFold is requeueing requests because memory is short
+
+        - alert: AiGpuTemperatureHigh
+          expr: DCGM_FI_DEV_GPU_TEMP_CELSIUS{hostname="iroh"} > 85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              The GPU on {{ $labels.hostname }} has been above 85C for 10 minutes
