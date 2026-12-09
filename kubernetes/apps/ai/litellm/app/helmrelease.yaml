@@ -67,6 +67,16 @@ spec:
                   secretKeyRef:
                     name: litellm-dragonfly-secret
                     key: password
+              ANTHROPIC_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-secret
+                    key: ANTHROPIC_API_KEY
+              OPENROUTER_API_KEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-secret
+                    key: OPENROUTER_API_KEY
             probes:
               # First start runs the Prisma database migrations
               startup:
@@ -127,8 +137,31 @@ spec:
                   extra_body:
                     chat_template_kwargs:
                       enable_thinking: false
+              # Hosted models, paid per token. Kritika's review and fallback passes use these.
+              - model_name: claude-opus
+                litellm_params:
+                  model: anthropic/claude-opus-5-5
+                  api_key: os.environ/ANTHROPIC_API_KEY
+              - model_name: claude-sonnet
+                litellm_params:
+                  model: anthropic/claude-sonnet-5-5
+                  api_key: os.environ/ANTHROPIC_API_KEY
+              # Code embeddings for kritika's similar-code search. OpenRouter serves embeddings over
+              # its OpenAI-compatible API, so route it as a plain OpenAI endpoint.
+              - model_name: voyage-code-4
+                model_info:
+                  mode: embedding
+                litellm_params:
+                  model: openai/voyageai/voyage-code-4
+                  api_base: https://openrouter.ai/api/v1
+                  api_key: os.environ/OPENROUTER_API_KEY
             general_settings:
               master_key: os.environ/LITELLM_MASTER_KEY
+              # Shared state for the two replicas: rate limits, budgets, router state, cache invalidation
+              coordination_redis:
+                host: os.environ/REDIS_HOST
+                port: os.environ/REDIS_PORT
+                password: os.environ/REDIS_PASSWORD
               # Two pods share the CNPG database; the default pool is 10 per pod. 5 each keeps the
               # steady state at 10, and a rollout's surge pod briefly takes it to 15
               database_connection_pool_limit: 5
@@ -147,11 +180,8 @@ spec:
               # /metrics is cluster-internal; let the ServiceMonitor scrape it without the master key
               require_auth_for_metrics_endpoint: false
             router_settings:
-              redis_host: os.environ/REDIS_HOST
-              redis_port: os.environ/REDIS_PORT
-              redis_password: os.environ/REDIS_PASSWORD
-              # Single model backend: a cooldown only keeps rejecting requests after
-              # it is healthy again, since there is no second deployment to fail over to
+              # Every model name has a single deployment: a cooldown only keeps rejecting requests
+              # after the backend is healthy again, since there is nothing to fail over to
               disable_cooldowns: true
               num_retries: 2
               retry_after: 5
