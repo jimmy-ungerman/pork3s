@@ -45,5 +45,6 @@ spec:
             severity: warning
           annotations:
             summary: >-
-              Calls to the Spark (TensorFold) are failing and none have succeeded in 30 minutes, so small-PR reviews
-              and confidence scoring are running on the ChatGPT plan; check the tensorfold pod in the ai namespace
+              Calls to the Spark (via LiteLLM, then TensorFold) are failing and none have succeeded in 30 minutes, so
+              small-PR reviews and confidence scoring are running on the ChatGPT plan; check the litellm and tensorfold
+              pods in the ai namespace, and the kritika key's budget and parallel limit in LiteLLM

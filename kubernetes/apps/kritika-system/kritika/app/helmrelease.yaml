@@ -75,8 +75,10 @@ spec:
         chatgpt: { type: chatgpt }
         spark:
           type: openai
-          baseUrl: http://tensorfold.ai.svc.cluster.local:8888/v1
-          apiKey: { env: KRITIKA_SPARK_API_KEY } # TensorFold takes no key; any value works
+          # Via the LiteLLM gateway (virtual key `kritika`), which fronts TensorFold. The provider keeps
+          # the name `spark` so the model labels and alerts that match `spark/.*` are unchanged.
+          baseUrl: http://litellm.ai.svc.cluster.local:4000/v1
+          apiKey: { env: KRITIKA_LITELLM_API_KEY }
           timeout: 15m # ~60 tok/s with thinking on, so a large review can run past the 5m default
           # TensorFold has 16 slots (--parallel) on one GPU, shared with LiteLLM and HA Assist. Each
           # stream slows as more run, so kritika's default of 8 would let a burst of reviews crowd
@@ -136,7 +138,7 @@ spec:
       serviceMonitor:
         enabled: true
     networkPolicy:
-      # Model calls come from the kritika pods, so the Spark's pods need an explicit rule
+      # Model calls come from the kritika pods, so the LiteLLM gateway needs an explicit rule
       extraEgress:
         - to:
             - namespaceSelector:
@@ -144,9 +146,9 @@ spec:
                   kubernetes.io/metadata.name: ai
               podSelector:
                 matchLabels:
-                  app.kubernetes.io/name: tensorfold
+                  app.kubernetes.io/name: litellm
           ports:
-            - port: 8888
+            - port: 4000
               protocol: TCP
       postgres:
         podSelector:
