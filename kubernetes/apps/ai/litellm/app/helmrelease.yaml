@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: litellm
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: litellm
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   interval: 1h
   timeout: 12m # Startup probe allows 10 min for DB migrations, plus scheduling and image pull
   values:

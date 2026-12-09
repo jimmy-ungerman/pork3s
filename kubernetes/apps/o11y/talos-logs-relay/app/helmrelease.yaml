@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: &app talos-logs-relay
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: talos-logs-relay
+    spec:
+      url: oci://ghcr.io/fluent/helm-charts/fluent-bit-collector
+      ref:
+        tag: 1.2.0
   interval: 1h
   # The chart has no clusterIP value, and Talos needs a fixed address, so pin it
   # here. talos/cluster.yaml.j2 repeats this IP, because the host network

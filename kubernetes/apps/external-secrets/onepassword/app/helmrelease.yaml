@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: onepassword
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: onepassword
+    spec:
+      url: oci://ghcr.io/1password/connect
+      ref:
+        tag: 2.4.3
   interval: 1h
   values:
     connect:
