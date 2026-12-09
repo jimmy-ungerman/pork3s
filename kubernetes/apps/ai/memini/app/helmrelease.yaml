@@ -63,8 +63,8 @@ spec:
       api-keys:
         enabled: true
 
-    # The admin UI (port 8081) is credential-free but keeps a signed-in token in the
-    # browser, so it is only attached to the internal gateway, on its own hostname
+    # The UI shell on port 8081 contains no credentials. The browser signs in
+    # against the same-origin API and stores the API key, so keep this hostname internal.
     route:
       main:
         enabled: true
