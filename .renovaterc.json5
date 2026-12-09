@@ -162,11 +162,20 @@
       },
       minimumGroupSize: 2,
     },
+    // Each ClusterImageCatalog row stays on its own major: moving a cluster is a manual CNPG_MAJOR change
     {
-      description: "Keep CloudNativePG on Postgres 18 until the extension images move with it (also covers the ClusterImageCatalog row)",
+      description: "Keep the Postgres 18 catalog row on 18",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      matchCurrentValue: "/^18\\./",
       allowedVersions: "/^18\\./",
+    },
+    {
+      description: "Keep the Postgres 19 catalog row on 19",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      matchCurrentValue: "/^19\\./",
+      allowedVersions: "/^19\\./",
     },
     // Labeling rules
     {
