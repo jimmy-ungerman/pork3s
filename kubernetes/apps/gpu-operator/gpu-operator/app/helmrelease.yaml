@@ -6,14 +6,15 @@ metadata:
   name: gpu-operator
 spec:
   chart:
+    kind: OCIRepository
     spec:
-      chart: gpu-operator
-      version: v26.7.3
-      sourceRef:
-        kind: HelmRepository
-        name: nvidia
+      url: oci://ghcr.io/home-operations/charts-mirror/nvidia-gpu-operator
+      ref:
+        tag: 26.7.3
   interval: 1h
   values:
+    # The mirrored chart is named nvidia-gpu-operator; keep the upstream name on its labels
+    nameOverride: gpu-operator
     # Talos 1.15's NVIDIA extension only ships the driver userspace and persistence
     # daemon; the operator installs the container toolkit under /var and registers
     # it with containerd through NRI/CDI (no nvidia RuntimeClass on workloads)
