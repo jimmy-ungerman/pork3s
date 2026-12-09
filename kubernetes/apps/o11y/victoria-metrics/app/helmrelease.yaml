@@ -224,6 +224,10 @@ spec:
           resources:
             requests:
               storage: 50Gi
+          dataSourceRef:
+            apiGroup: kopiur.home-operations.com
+            kind: Restore
+            name: vmsingle
         useStrictSecurity: true
     # Logs stay on the standalone victoria-logs release (kubernetes/apps/o11y/victoria-logs)
     vlsingle:
