@@ -7,13 +7,12 @@ metadata:
 spec:
   components:
     - ../../../../components/zeroscaler
-    - ../../../../components/kopiur/statefulset
+    - ../../../../components/kopiur/backup
   interval: 1h
   path: ./kubernetes/apps/default/prowlarr/app
   postBuild:
     substitute:
       APP: prowlarr
-      CONTROLLER: StatefulSet
   prune: true
   sourceRef:
     kind: ExternalArtifact
