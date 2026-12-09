@@ -12,24 +12,6 @@ spec:
   postBuild:
     substitute:
       APP: home-assistant-mcp
-  # One-time: snapshots taken before the move to ai are filed under kopia hostname `default`.
-  # Drop this patch once the first snapshot has run in ai, so restores follow the policy again.
-  patches:
-    - target:
-        kind: Restore
-      patch: |-
-        - op: replace
-          path: /spec/source
-          value:
-            identity:
-              hostname: default
-              username: home-assistant-mcp
-              sourcePath: /pvc/home-assistant-mcp
-        - op: add
-          path: /spec/repository
-          value:
-            kind: ClusterRepository
-            name: ba-sing-se
   prune: true
   sourceRef:
     kind: ExternalArtifact

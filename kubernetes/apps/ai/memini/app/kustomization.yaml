@@ -7,3 +7,26 @@ resources:
   - ./externalsecret.yaml
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
+# One-time: snapshots taken before the move to ai are filed under kopia hostname `default`.
+# Drop these patches once the first snapshot has run in ai, so restores follow the policy again.
+# Kept here, not in ks.yaml: the root sync replaces any spec.patches set on a child Kustomization.
+patches:
+  - target:
+      kind: Restore
+    patch: |-
+      - op: replace
+        path: /spec/source
+        value:
+          identity:
+            hostname: default
+            username: memini
+            sourcePath: /pvc/memini
+      - op: add
+        path: /spec/repository
+        value:
+          kind: ClusterRepository
+          name: ba-sing-se
+      # Fail rather than silently provision an empty volume if the old snapshot is not found
+      - op: replace
+        path: /spec/policy/onMissingSnapshot
+        value: Fail
