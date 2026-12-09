@@ -133,6 +133,8 @@ spec:
                 memory: 4Gi
         statefulset:
           podManagementPolicy: Parallel
+          serviceName:
+            identifier: meilisearch
           # Only a search index: not backed up, rebuilt with "Reindex All Bookmarks"
           volumeClaimTemplates:
             - name: data
