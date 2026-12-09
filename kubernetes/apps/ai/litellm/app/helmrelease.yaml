@@ -17,6 +17,18 @@ spec:
     controllers:
       litellm:
         forceRename: litellm
+        # Two replicas so a node drain or rollout never drops the gateway that Open WebUI and
+        # HA Assist depend on. The proxy is stateless; all state lives in Postgres.
+        replicas: 2
+        strategy: RollingUpdate
+        # One new pod at a time, and the next only after it is Ready. Every pod runs
+        # `prisma migrate deploy` at startup. Prisma takes a Postgres advisory lock (10s wait, not
+        # configurable), so a concurrent pod would wait and could time out and retry; a serial
+        # rollout avoids that. The old pods keep serving on the old schema while the new one
+        # migrates, as in any rolling deploy, so migrations must stay backward compatible.
+        rollingUpdate:
+          surge: 1
+          unavailable: 0
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -109,6 +121,9 @@ spec:
                       enable_thinking: false
             general_settings:
               master_key: os.environ/LITELLM_MASTER_KEY
+              # Two pods share the CNPG database; the default pool is 10 per pod. 5 each keeps the
+              # steady state at 10, and a rollout's surge pod briefly takes it to 15
+              database_connection_pool_limit: 5
               database_url: os.environ/DATABASE_URL
               # 1.110.0 enables the spend-logs ledger by default; keep the existing spend writer so an
               # image rollback to 1.109.x cannot strand pending ledger deliveries.
@@ -129,6 +144,16 @@ spec:
               disable_cooldowns: true
               num_retries: 2
               retry_after: 5
+
+    defaultPodOptions:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: litellm
+              app.kubernetes.io/instance: litellm
 
     service:
       app:
