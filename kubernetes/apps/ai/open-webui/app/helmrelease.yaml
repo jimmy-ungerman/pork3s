@@ -26,6 +26,7 @@ spec:
 
     controllers:
       open-webui:
+        type: statefulset
         forceRename: open-webui
         annotations:
           reloader.stakater.com/auto: "true"
@@ -96,6 +97,19 @@ spec:
                 memory: 512Mi
               limits:
                 memory: 2Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 5Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
+              globalMounts:
+                - path: /app/backend/data
 
     service:
       app:
@@ -119,10 +133,6 @@ spec:
                 port: *port
 
     persistence:
-      data:
-        existingClaim: open-webui
-        globalMounts:
-          - path: /app/backend/data
       tmp:
         type: emptyDir
         globalMounts:

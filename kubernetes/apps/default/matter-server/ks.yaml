@@ -6,7 +6,7 @@ metadata:
   name: matter-server
 spec:
   components:
-    - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/statefulset
   dependsOn:
     - name: multus-networks
       namespace: kube-system

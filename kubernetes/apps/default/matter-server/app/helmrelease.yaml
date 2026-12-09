@@ -16,6 +16,7 @@ spec:
   values:
     controllers:
       matter-server:
+        type: statefulset
         annotations:
           reloader.stakater.com/auto: "true"
 
@@ -73,6 +74,19 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 1Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 5Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
+              globalMounts:
+                - path: /data
 
     service:
       app:
@@ -94,7 +108,5 @@ spec:
                 port: *port
 
     persistence:
-      data:
-        existingClaim: matter-server
       tmp:
         type: emptyDir
