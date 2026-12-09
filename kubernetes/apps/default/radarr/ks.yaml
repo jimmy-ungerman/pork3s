@@ -7,12 +7,13 @@ metadata:
 spec:
   components:
     - ../../../../components/zeroscaler
-    - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/statefulset
   interval: 1h
   path: ./kubernetes/apps/default/radarr/app
   postBuild:
     substitute:
       APP: radarr
+      CONTROLLER: StatefulSet
       KOPIUR_CAPACITY: 10Gi
   prune: true
   sourceRef:
