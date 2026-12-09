@@ -109,16 +109,39 @@ Two instances of [ExternalDNS](https://github.com/kubernetes-sigs/external-dns) 
 
 ## ⚙️ Hardware
 
-| Device                        | Count | Role                                                                         |
-| ----------------------------- | ----- | ---------------------------------------------------------------------------- |
-| Intel NUC-class mini PC       | 3     | Talos control plane (`aang`, `katara`, `sokka`), Rook-Ceph and local storage |
-| NVIDIA GB10 (DGX Spark class) | 1     | Talos worker `iroh`, AI workloads, ConnectX-7 networking                     |
-| NAS                           | 1     | NFS and S3 for media, bulk storage and backups, NUT server for the UPS       |
-| UniFi gateway and switches    | -     | Routing, VLANs (IoT on VLAN 5) and 2.5G/10G switching                        |
+### Compute
 
-Control plane nodes boot from a Samsung 870 EVO SATA SSD and use a Corsair MP600 Micro NVMe for storage. All nodes use jumbo frames on an active-backup `bond0`.
+```mermaid
+graph TD
+    subgraph cp["ASUS NUC 14 Pro (Core Ultra 5 125H) × 3 · 96 GB RAM · 2.5 GbE · aang, katara, sokka"]
+        os["OS: 250 GB Samsung 870 SATA SSD"]
+        local["Local storage: 1 TB Corsair MP600 Micro NVMe (2242)"]
+        ceph["Rook-Ceph: 4 TB Seagate FireCuda 530 NVMe (2280)"]
+    end
+    subgraph ai["NVIDIA DGX Spark (GB10) × 1 · 128 GB RAM · 10 GbE + ConnectX-7 · iroh"]
+        aios["OS and models: 4 TB Samsung NVMe"]
+    end
+    cp -->|"3 × 4 TB = 12 TB raw Ceph"| pool[("Ceph pool")]
+```
 
-<!-- TODO: fill in exact models, RAM and the rack photo. -->
+| Node                      | CPU                | RAM    | OS disk                 | Local storage            | Ceph OSD                  |
+| ------------------------- | ------------------ | ------ | ----------------------- | ------------------------ | ------------------------- |
+| `aang`, `katara`, `sokka` | Core Ultra 5 125H  | 96 GB  | 250 GB Samsung 870 SATA | 1 TB Corsair MP600 Micro | 4 TB Seagate FireCuda 530 |
+| `iroh` (DGX Spark, GB10)  | 20-core Arm (GB10) | 128 GB | 4 TB Samsung NVMe       | shared with the OS disk  | none (tainted `ai`)       |
+
+All nodes use jumbo frames on an active-backup `bond0`. The three mini PCs run a single 2.5 GbE link each. `iroh` uses its onboard 10 GbE, and its ConnectX-7 ports are left alone.
+
+### Storage
+
+**NAS**: NFS and S3 for media, bulk storage and backups, and the NUT server for the UPS.
+
+<!-- TODO: NAS model, RAM and drive layout. -->
+
+### Networking
+
+UniFi gateway and switches: routing, VLANs (IoT on VLAN 5) and 2.5 G / 10 G switching.
+
+<!-- TODO: exact UniFi models, UPS model and the rack photo. -->
 
 ---
 
