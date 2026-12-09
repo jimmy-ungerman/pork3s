@@ -36,3 +36,14 @@ spec:
             summary: >-
               Calls to Claude are failing and none have succeeded in 30 minutes; check the Anthropic credit balance
               and the kritika logs
+        - alert: KritikaSparkFailing
+          expr: |
+            sum(increase(kritika_model_calls_total{model=~"spark/.*", outcome="error"}[30m])) > 0
+            unless
+            sum(increase(kritika_model_calls_total{model=~"spark/.*", outcome="ok"}[30m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Calls to the Spark (TensorFold) are failing and none have succeeded in 30 minutes, so small-PR reviews
+              and confidence scoring are running on the ChatGPT plan; check the tensorfold pod in the ai namespace
