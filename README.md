@@ -133,11 +133,11 @@ All nodes use jumbo frames on an active-backup `bond0`. The three mini PCs run a
 
 ### Storage
 
-**NAS**: Intel Core i5-12600K · 128 GB RAM · 2.5 GbE · TrueNAS Community Edition 25.10 / ZFS. It serves NFS and S3 for media, bulk storage and backups, and runs the NUT server for the UPS.
+**NAS**: 45Drives HL15 chassis · Intel Core i5-12600K · 128 GB RAM · 2.5 GbE · TrueNAS Community Edition 25.10 / ZFS. It serves NFS and S3 for media, bulk storage and backups, and runs the NUT server for the UPS.
 
 ```mermaid
 graph TD
-    subgraph nas["NAS · i5-12600K · 128 GB RAM · TrueNAS"]
+    subgraph nas["NAS · 45Drives HL15 · i5-12600K · 128 GB RAM · TrueNAS"]
         boot["boot-pool: 250 GB WD Black SN770 NVMe"]
         subgraph air["air: bulk pool · 300 TiB raw"]
             v0["raidz1: 5 × 22 TB Seagate IronWolf Pro"]
