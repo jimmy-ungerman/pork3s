@@ -59,6 +59,14 @@ spec:
                   secretKeyRef:
                     name: litellm-secret
                     key: LITELLM_SALT_KEY
+              # Shared state for the two replicas: rate limits, budgets, router state, cache invalidation
+              REDIS_HOST: litellm-dragonfly.ai.svc.cluster.local
+              REDIS_PORT: "6379"
+              REDIS_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-dragonfly-secret
+                    key: password
             probes:
               # First start runs the Prisma database migrations
               startup:
@@ -139,6 +147,9 @@ spec:
               # /metrics is cluster-internal; let the ServiceMonitor scrape it without the master key
               require_auth_for_metrics_endpoint: false
             router_settings:
+              redis_host: os.environ/REDIS_HOST
+              redis_port: os.environ/REDIS_PORT
+              redis_password: os.environ/REDIS_PASSWORD
               # Single model backend: a cooldown only keeps rejecting requests after
               # it is healthy again, since there is no second deployment to fail over to
               disable_cooldowns: true
