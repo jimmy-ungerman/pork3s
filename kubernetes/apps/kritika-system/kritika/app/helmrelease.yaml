@@ -35,9 +35,20 @@ spec:
         model: chatgpt/~sol-latest
         fallback: openrouter/~openai/gpt-sol-latest
         approve: true
+        agents:
+          # Trial: the Spark reviews small pull requests in place of the default pass, so most
+          # Renovate bumps and small changes cost nothing. Larger ones stay on the ChatGPT plan.
+          # A ChatGPT-plan fallback keeps a Spark outage off the paid OpenRouter and Claude keys.
+          - name: spark
+            model: spark/qwen4-35b-a3b
+            fallback: chatgpt/~sol-latest
+            when:
+              - { name: small, expr: pr.lines <= 400 }
       confidence:
-        model: anthropic/~sonnet-latest
-        fallback: openrouter/~anthropic/claude-sonnet-latest
+        # Trial: scored by the Spark rather than Claude, so a Sonnet-written change is not
+        # scored by Sonnet. Fallback is the ChatGPT plan, not a paid key.
+        model: spark/qwen4-35b-a3b
+        fallback: chatgpt/~sol-latest
       embedding:
         model: openrouter/voyageai/voyage-code-4
         dims: 1024
@@ -57,6 +68,11 @@ spec:
           pricing:
             ~sonnet-latest: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
         chatgpt: { type: chatgpt }
+        spark:
+          type: openai
+          baseUrl: http://tensorfold.ai.svc.cluster.local:8888/v1
+          apiKey: { env: KRITIKA_SPARK_API_KEY } # TensorFold takes no key; any value works
+          timeout: 15m # ~60 tok/s with thinking on, so a large review can run past the 5m default
         openrouter: { type: openrouter, apiKey: { env: KRITIKA_OPENROUTER_API_KEY } }
       egress:
         allow: ["*"]
@@ -108,6 +124,18 @@ spec:
       serviceMonitor:
         enabled: true
     networkPolicy:
+      # Model calls come from the kritika pods, so the Spark's pods need an explicit rule
+      extraEgress:
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: ai
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: tensorfold
+          ports:
+            - port: 8888
+              protocol: TCP
       postgres:
         podSelector:
           cnpg.io/cluster: kritika-postgres
