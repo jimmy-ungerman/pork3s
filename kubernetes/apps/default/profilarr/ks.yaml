@@ -6,7 +6,7 @@ metadata:
   name: profilarr
 spec:
   components:
-    - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/statefulset
   interval: 1h
   path: ./kubernetes/apps/default/profilarr/app
   postBuild:

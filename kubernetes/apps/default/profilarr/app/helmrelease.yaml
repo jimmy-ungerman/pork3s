@@ -15,6 +15,7 @@ spec:
   values:
     controllers:
       profilarr:
+        type: statefulset
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -44,6 +45,17 @@ spec:
                 cpu: 25m
               limits:
                 memory: 1Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 10Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
     service:
       app:
         ports:
@@ -56,8 +68,3 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
-    persistence:
-      config:
-        existingClaim: "{{ .Release.Name }}"
-        globalMounts:
-          - path: /config
