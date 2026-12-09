@@ -33,7 +33,9 @@ spec:
           password: { env: KRITIKA_AUTH_ADMIN_PASSWORD }
       review:
         model: chatgpt/~sol-latest
-        fallback: openrouter/~openai/gpt-sol-latest
+        # One fallback per pass: Opus, not Sonnet, so code Sonnet wrote is not reviewed by Sonnet.
+        # The OpenRouter GPT fallback it replaces was out of credits.
+        fallback: anthropic/~opus-latest
         approve: true
       confidence:
         model: anthropic/~sonnet-latest
@@ -56,6 +58,7 @@ spec:
           apiKey: { env: KRITIKA_ANTHROPIC_API_KEY }
           pricing:
             ~sonnet-latest: { input: 2, output: 10, cacheRead: 0.1, cacheWrite: 2.5 }
+            ~opus-latest: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
         chatgpt: { type: chatgpt }
         openrouter: { type: openrouter, apiKey: { env: KRITIKA_OPENROUTER_API_KEY } }
       egress:
