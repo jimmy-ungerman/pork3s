@@ -63,7 +63,8 @@ spec:
       api-keys:
         enabled: true
 
-    # The admin UI (port 8081) is deliberately not routed: reach it with a port-forward
+    # The UI shell on port 8081 contains no credentials. The browser signs in
+    # against the same-origin API and stores the API key, so keep this hostname internal.
     route:
       main:
         enabled: true
@@ -72,6 +73,13 @@ spec:
             namespace: network
         hostnames:
           - memini.porkboi.io
+      ui:
+        enabled: true
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+        hostnames:
+          - memini-ui.porkboi.io
 
     serviceMonitor:
       main:
