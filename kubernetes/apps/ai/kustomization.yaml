@@ -6,6 +6,8 @@ namespace: ai
 
 components:
   - ../../components/alerts
+  # Restore movers run in the app namespace even though backups run centrally
+  - ../../components/kopiur/secret
 
 resources:
   - ./namespace.yaml
