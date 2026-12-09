@@ -6,6 +6,8 @@ metadata:
   name: jellyfin
 spec:
   interval: 1h
+  # Room for a large volume to restore before Helm rolls back
+  timeout: 30m
   chart:
     kind: OCIRepository
     spec:
@@ -15,6 +17,7 @@ spec:
   values:
     controllers:
       jellyfin:
+        type: statefulset
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -58,6 +61,17 @@ spec:
                 cpu: 100m
               limits:
                 memory: 16Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 50Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
     defaultPodOptions:
       affinity:
         podAntiAffinity:
@@ -93,8 +107,6 @@ spec:
           - name: envoy-external
             namespace: network
     persistence:
-      config:
-        existingClaim: "{{ .Release.Name }}"
       cache:
         type: emptyDir
       media:
