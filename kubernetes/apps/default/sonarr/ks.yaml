@@ -13,7 +13,6 @@ spec:
   postBuild:
     substitute:
       APP: sonarr
-      CONTROLLER: StatefulSet
       KOPIUR_CAPACITY: 5Gi
   prune: true
   sourceRef:
