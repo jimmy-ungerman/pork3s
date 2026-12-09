@@ -6,7 +6,7 @@ metadata:
   name: ${APP}-postgres
 spec:
   configuration:
-    destinationPath: s3://cnpg/
+    destinationPath: s3://cnpg/${APP}/
     endpointURL: http://nas.porkboi.io:30188
     s3Credentials:
       accessKeyId:
@@ -22,11 +22,10 @@ spec:
       compression: zstd
     wal:
       compression: zstd
-      maxParallel: 4
   instanceSidecarConfiguration:
     resources:
       requests:
         cpu: 10m
       limits:
         memory: 256Mi
-  retentionPolicy: 14d
+  retentionPolicy: 30d
