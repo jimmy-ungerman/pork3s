@@ -1,0 +1,13 @@
+---
+# Holds gatus.db (uptime history). The name predates this manifest; renaming it would start an empty volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: config-gatus-0
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: ceph-block
