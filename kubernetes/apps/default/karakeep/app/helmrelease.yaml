@@ -23,6 +23,7 @@ spec:
 
     controllers:
       karakeep:
+        type: statefulset
         forceRename: karakeep
         annotations:
           reloader.stakater.com/auto: "true"
@@ -61,6 +62,22 @@ spec:
                 cpu: 10m
               limits:
                 memory: 1Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 5Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
+              advancedMounts:
+                app:
+                  # Same subfolder as the old shared volume, so existing snapshots restore as-is
+                  - path: /data
+                    subPath: karakeep
 
       chrome:
         annotations:
@@ -91,23 +108,9 @@ spec:
                 memory: 1Gi
 
       meilisearch:
+        type: statefulset
         annotations:
           reloader.stakater.com/auto: "true"
-        pod:
-          affinity:
-            podAffinity:
-              requiredDuringSchedulingIgnoredDuringExecution:
-                - labelSelector:
-                    matchExpressions:
-                      - key: app.kubernetes.io/name
-                        operator: In
-                        values:
-                          - karakeep
-                      - key: app.kubernetes.io/controller
-                        operator: In
-                        values:
-                          - karakeep
-                  topologyKey: kubernetes.io/hostname
         containers:
           app:
             image:
@@ -128,6 +131,19 @@ spec:
                 cpu: 10m
               limits:
                 memory: 4Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          serviceName:
+            identifier: meilisearch
+          # Only a search index: not backed up, rebuilt with "Reindex All Bookmarks"
+          volumeClaimTemplates:
+            - name: data
+              accessMode: ReadWriteOnce
+              size: 5Gi
+              storageClass: ceph-block
+              advancedMounts:
+                app:
+                  - path: /meili_data
 
     service:
       app:
@@ -147,19 +163,6 @@ spec:
         ports:
           http:
             port: 7700
-
-    persistence:
-      data:
-        existingClaim: karakeep
-        advancedMounts:
-          karakeep:
-            app:
-              - path: /data
-                subPath: karakeep
-          meilisearch:
-            app:
-              - path: /meili_data
-                subPath: meilisearch
 
     route:
       app:
