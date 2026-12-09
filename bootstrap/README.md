@@ -1,7 +1,8 @@
 # Bootstrap
 
-This directory takes newly installed Talos nodes to a cluster that Flux
-manages. One command runs the full process:
+This directory takes Talos nodes to a cluster that Flux manages. The nodes
+must be booted into Talos maintenance mode (for example from the ISO that
+`mise run //talos:download-image` fetches). One command runs the full process:
 
 ```sh
 mise run //bootstrap:cluster
@@ -10,6 +11,12 @@ mise run //bootstrap:cluster
 After the command completes, Flux reconciles
 [`kubernetes/apps/`](../kubernetes/apps/). You do not use this directory again
 until the next rebuild.
+
+> [!WARNING]
+> The `iroh` configuration selects its internal 4 TB NVMe and sets `wipe: true`
+> (see [`talos/nodes/workers/iroh.yaml.j2`](../talos/nodes/workers/iroh.yaml.j2)).
+> The install replaces the factory DGX OS and destroys everything on that
+> drive. Back up anything you need first.
 
 ## Prerequisites
 
@@ -20,6 +27,9 @@ Before you run the command, do these steps:
 - Sign in to the 1Password CLI (`op`).
 - Put a valid `talosconfig` file at the root of the repository.
   `mise run //talos:gen-talosconfig` writes one from the Talos secrets bundle.
+  The file uses the node names (`aang`, `katara`, `sokka`, `iroh`) as
+  endpoints, so the machine that runs mise must resolve them to the node IPs
+  without cluster DNS.
 - Make sure the UDM (the UniFi gateway) peers with the nodes over BGP (see the
   next section).
 
@@ -47,13 +57,15 @@ pool (see
 
 ```mermaid
 graph LR
-    client[LAN client] -->|hashed flow| udm["UDM (ASN 64513, 10.0.0.1)"]
+    client[LAN client] -->|"kube-api VIP, hashed flow"| udm["UDM (ASN 64513, 10.0.0.1)"]
     udm -->|ECMP| aang["aang (10.3.0.2)"]
     udm -->|ECMP| katara["katara (10.3.0.3)"]
     udm -->|ECMP| sokka["sokka (10.3.0.4)"]
-    udm -->|ECMP| iroh["iroh (10.3.0.5)"]
     aang & katara & sokka & iroh -. "BGP (ASN 64514): VIPs from 10.7.0.0/24" .-> udm
 ```
+
+`iroh` is a worker with no apiserver, so it peers with the UDM for the other
+VIPs but is never a next hop for `10.7.0.120`.
 
 This document uses these VIPs:
 
@@ -117,10 +129,11 @@ graph LR
    the Cilium VIP, and this VIP does not exist until the `apps` stage installs
    Cilium.
 
-4. The `base` stage waits until the apiserver on each node answers `/readyz`.
-   It then waits until each node that Kubernetes lists reports a `Ready`
-   condition. Nodes stay `Ready=False` until the `apps` stage installs the
-   CNI. The stage then applies the bootstrap `Secret` resources and the CRDs.
+4. The `base` stage waits until the apiserver on each control plane endpoint
+   answers `/readyz`.
+   It then waits until all nodes that Kubernetes lists are `Ready=True`, or
+   all are `Ready=False`. A mixed set keeps waiting. Nodes stay `Ready=False`
+   until the `apps` stage installs the CNI. The stage then applies the bootstrap `Secret` resources and the CRDs.
 
     [`kustomize/apps/`](kustomize/apps/) holds the bootstrap `Secret`
     resources and their namespaces: the 1Password Connect credentials and
@@ -166,7 +179,7 @@ Flux takes control. Flux deploys Kopiur from
 uses the `ba-sing-se` `ClusterRepository`, which is a kopia repository in the
 `kopiur` S3 bucket on the NAS (`nas.porkboi.io:30188`).
 
-Apps that keep data run as a StatefulSet and use the `kopiur/statefulset`
+Most apps that keep data run as a StatefulSet and use the `kopiur/statefulset`
 component (see
 [`kubernetes/components/kopiur/statefulset/`](../kubernetes/components/kopiur/statefulset/)).
 This component has no PVC. The StatefulSet creates the PVC from a
@@ -178,7 +191,11 @@ app's `SnapshotPolicy`. The PVC stays unbound while the restore mover `Job`
 runs, so the pod of the app stays `Pending` until the data is back. No ordering
 logic is necessary.
 
-The `SnapshotPolicy` backs up the PVC `config-${APP}-0`. It sets
+VictoriaMetrics is the exception. It has its own `vmsingle` `SnapshotPolicy` and
+`Restore` in [`kubernetes/apps/o11y/victoria-metrics/app/`](../kubernetes/apps/o11y/victoria-metrics/app/),
+and it backs up the claim `vmsingle-victoria-metrics`.
+
+For the shared component, the `SnapshotPolicy` backs up the PVC `config-${APP}-0`. It sets
 `sourcePathOverride: /pvc/${APP}`, so the snapshots of an app keep the kopia
 path that they had before the app became a StatefulSet. The restore mover
 writes the files as `KOPIUR_PUID` and `KOPIUR_PGID`, which are `1000` by
@@ -189,8 +206,21 @@ snapshot starts with an empty volume and does not fail. As a result, the same
 manifests do the first deploy and the disaster recovery
 ("deploy-or-restore").
 
-The repository credentials live in `kopiur-system` only. An in-place restore in
-an app namespace needs the secret synced to that namespace first.
+Both of these are the component defaults. While `memini` and
+`home-assistant-mcp` still carry their namespace-move patches (see the comment
+in their `app/kustomization.yaml`), their `Restore` resources select the
+snapshots filed under the kopia hostname `default` and use
+`onMissingSnapshot: Fail`.
+
+For disaster recovery, check that each app that should have data restored from
+a real snapshot before it resumes writes. With `Continue`, an app whose
+snapshot identity matches nothing gets an empty volume, and the `Restore` still
+reports success. Starting is not proof of recovery.
+
+The `ba-sing-se` repository uses `execution.mode: Central`, so the populator
+movers of a rebuild run in `kopiur-system`, where the repository credentials
+already live. An in-place restore into an existing PVC runs in the app
+namespace and needs the secret synced to that namespace first.
 
 ## Data restore (CloudNativePG)
 
@@ -219,12 +249,16 @@ The Flux Kustomization of each database lists `cloudnative-pg-catalog` and
 Flux applies the `Cluster`.
 
 The restore stops at the last archived WAL file. Before a planned rebuild,
-archive the current WAL file of each database. Run the command from this
-repository, where mise sets `KUBECONFIG`:
+stop the writes of the app, then archive the current WAL file of each
+database. Run the command from this repository, where mise sets `KUBECONFIG`:
 
 ```sh
 kubectl cnpg psql <cluster> -n <namespace> -- -c 'select pg_switch_wal();'
 ```
+
+`pg_switch_wal()` only closes the segment. Confirm that the segment with the
+last writes has reached the `cnpg` bucket on the NAS before you tear down the
+cluster.
 
 CloudNativePG has no equivalent of `onMissingSnapshot: Continue`. If the bucket
 has no backup for a database, the restore fails and the database does not
@@ -255,9 +289,14 @@ For a Postgres major upgrade:
     kubectl cnpg backup <cluster> -n <namespace> --method plugin --plugin-name barman-cloud.cloudnative-pg.io
     ```
 
+    The command returns after it creates the `Backup` resource. Wait until
+    that `Backup` reports `status.phase: completed`.
+
 3. Change `CNPG_MAJOR` in the Flux Kustomization of the app. CloudNativePG
    upgrades the data with `pg_upgrade`. `pg_upgrade` starts a new WAL history,
-   so the plugin archives to a new `pg<major>` folder.
+   so the plugin archives to a new `pg<major>` folder. The upgrade is offline:
+   CloudNativePG stops every instance, including the replica. Schedule a
+   maintenance window before you merge.
 4. Take a base backup again with the command from step 2. Until it completes,
    a rebuild cannot restore the database.
 

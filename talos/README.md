@@ -61,8 +61,11 @@ file, not a list of differences. Overrides are for nodes with hardware that diff
 nodes. `iroh` has one, because it needs the NVIDIA and Realtek extensions and arm64 kernel
 arguments.
 
-A change to a schematic only takes effect at the next Talos upgrade of the node: run
-`upgrade-node`, then `apply-node`.
+A change to a schematic only takes effect at the next Talos upgrade of the node. To install a
+changed schematic by hand, run `upgrade-node`, then `apply-node`. Routine Talos and Kubernetes
+version changes are declarative: see
+[`kubernetes/apps/system-upgrade/tuppr/upgrades/`](../kubernetes/apps/system-upgrade/tuppr/upgrades/).
+Do not run a manual upgrade during one of those rollouts.
 
 ## Applying changes
 
@@ -70,7 +73,7 @@ Flux does not apply this directory. After you merge a change, apply it to each n
 up-to-date `main`, one node at a time:
 
 ```sh
-mise run //talos:render-config <node> | talosctl -n <node> apply-config -f /dev/stdin --dry-run
+mise run --yes //talos:apply-node <node> --dry-run
 mise run //talos:apply-node <node>
 ```
 
@@ -102,6 +105,7 @@ mise run //talos:upgrade-node <node>         # upgrade Talos using the node's sc
 mise run //talos:upgrade-k8s <version>       # upgrade Kubernetes across the cluster
 mise run //talos:validate                    # validate every node's config with a generated secrets bundle
 mise run //talos:download-image <version>    # fetch a metal ISO from the Image Factory
+mise run //talos:download-image <version> iroh arm64   # fetch the DGX Spark ISO
 mise run //talos:gen-talosconfig             # write a talosconfig from the secrets bundle
 mise run //talos:reboot-node <node>          # power cycle a node
 mise run //talos:shutdown-node <node>        # shut a node down
@@ -112,5 +116,4 @@ The tasks that change a node ask for confirmation. Pass `--yes` to `mise run` to
 script.
 
 After a refactor of these templates, diff the rendered output before and after. Then make sure that
-`render-config <node> | talosctl -n <node> apply-config -f /dev/stdin --dry-run` reports
-"No changes." on every node.
+`mise run --yes //talos:apply-node <node> --dry-run` reports "No changes." on every node.

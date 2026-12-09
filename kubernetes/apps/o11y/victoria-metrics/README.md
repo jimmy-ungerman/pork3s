@@ -27,11 +27,9 @@ services:
                 --collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)
         image: quay.io/prometheus/node-exporter:v1.9.0
         network_mode: host
-        ports:
-            - "9100:9100"
         restart: always
         volumes:
-            - /:/host/root:ro
+            - /:/host/root:ro,rslave
             - /proc:/host/proc:ro
             - /sys:/host/sys:ro
 ```
