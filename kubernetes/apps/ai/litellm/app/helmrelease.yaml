@@ -59,6 +59,14 @@ spec:
                   secretKeyRef:
                     name: litellm-secret
                     key: LITELLM_SALT_KEY
+              # Shared state for the two replicas: rate limits, budgets, router state, cache invalidation
+              REDIS_HOST: litellm-dragonfly.ai.svc.cluster.local
+              REDIS_PORT: "6379"
+              REDIS_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: litellm-dragonfly-secret
+                    key: password
               ANTHROPIC_API_KEY:
                 valueFrom:
                   secretKeyRef:
@@ -149,6 +157,11 @@ spec:
                   api_key: os.environ/OPENROUTER_API_KEY
             general_settings:
               master_key: os.environ/LITELLM_MASTER_KEY
+              # Shared state for the two replicas: rate limits, budgets, router state, cache invalidation
+              coordination_redis:
+                host: os.environ/REDIS_HOST
+                port: os.environ/REDIS_PORT
+                password: os.environ/REDIS_PASSWORD
               # Two pods share the CNPG database; the default pool is 10 per pod. 5 each keeps the
               # steady state at 10, and a rollout's surge pod briefly takes it to 15
               database_connection_pool_limit: 5
