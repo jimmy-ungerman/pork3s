@@ -8,12 +8,13 @@ spec:
   components:
     - ../../../../components/gpu
     - ../../../../components/zeroscaler
-    - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/statefulset
   interval: 1h
   path: ./kubernetes/apps/default/jellyfin/app
   postBuild:
     substitute:
       APP: jellyfin
+      CONTROLLER: StatefulSet
       KOPIUR_CAPACITY: 50Gi
   prune: true
   sourceRef:

@@ -16,6 +16,7 @@ spec:
   values:
     controllers:
       big10survivor:
+        type: statefulset
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -33,6 +34,19 @@ spec:
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 1Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
+              globalMounts:
+                - path: /app/data
     service:
       app:
         ports:
@@ -46,8 +60,3 @@ spec:
           - name: envoy-external
             namespace: network
             sectionName: https
-    persistence:
-      config:
-        existingClaim: "{{ .Release.Name }}"
-        globalMounts:
-          - path: /app/data

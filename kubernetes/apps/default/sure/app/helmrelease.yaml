@@ -29,6 +29,7 @@ spec:
 
     controllers:
       sure:
+        type: statefulset
         annotations:
           reloader.stakater.com/auto: "true"
         initContainers:
@@ -127,6 +128,22 @@ spec:
                 cpu: 10m
               limits:
                 memory: 768Mi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 5Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
+              advancedMounts:
+                app:
+                  - path: /rails/storage
+                worker:
+                  - path: /rails/storage
 
     service:
       app:
@@ -136,14 +153,6 @@ spec:
             port: 3000
 
     persistence:
-      storage:
-        existingClaim: sure
-        advancedMounts:
-          sure:
-            app:
-              - path: /rails/storage
-            worker:
-              - path: /rails/storage
       sidekiq-cron-patch:
         type: configMap
         name: "{{ .Release.Name }}-configmap"

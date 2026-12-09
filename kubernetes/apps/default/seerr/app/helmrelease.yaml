@@ -12,6 +12,7 @@ spec:
   values:
     controllers:
       seerr:
+        type: statefulset
         annotations:
           reloader.stakater.com/auto: "true"
         containers:
@@ -57,6 +58,19 @@ spec:
                 cpu: 10m
               limits:
                 memory: 2Gi
+        statefulset:
+          podManagementPolicy: Parallel
+          volumeClaimTemplates:
+            - name: config
+              accessMode: ReadWriteOnce
+              size: 10Gi
+              storageClass: ceph-block
+              dataSourceRef:
+                apiGroup: kopiur.home-operations.com
+                kind: Restore
+                name: "{{ .Release.Name }}"
+              globalMounts:
+                - path: /app/config
     defaultPodOptions:
       securityContext:
         runAsNonRoot: true
@@ -82,9 +96,5 @@ spec:
           - name: envoy-external
             namespace: network
     persistence:
-      config:
-        existingClaim: seerr
-        globalMounts:
-          - path: /app/config
       tmp:
         type: emptyDir
