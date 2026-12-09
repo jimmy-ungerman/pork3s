@@ -133,9 +133,29 @@ All nodes use jumbo frames on an active-backup `bond0`. The three mini PCs run a
 
 ### Storage
 
-**NAS**: NFS and S3 for media, bulk storage and backups, and the NUT server for the UPS.
+**NAS**: Intel Core i5-12600K · 128 GB RAM · 2.5 GbE · TrueNAS SCALE 25.10 / ZFS. It serves NFS and S3 for media, bulk storage and backups, and runs the NUT server for the UPS.
 
-<!-- TODO: NAS model, RAM and drive layout. -->
+```mermaid
+graph TD
+    subgraph nas["NAS · i5-12600K · 128 GB RAM · TrueNAS SCALE"]
+        boot["boot-pool: 250 GB WD Black SN770 NVMe"]
+        subgraph air["air: bulk pool · 300 TiB raw"]
+            v0["raidz1: 5 × 22 TB Seagate IronWolf Pro"]
+            v1["raidz1: 5 × 22 TB Seagate IronWolf Pro"]
+            v2["raidz1: 5 × 22 TB Seagate IronWolf Pro"]
+            slog["SLOG: 1 TB Samsung 980 PRO NVMe"]
+        end
+        subgraph bk["backups: fast pool · 3.6 TiB"]
+            m["mirror: 2 × 4 TB Seagate FireCuda 530 NVMe"]
+        end
+    end
+```
+
+| Pool        | Layout                                | Drives                                                | Notes                                           |
+| ----------- | ------------------------------------- | ----------------------------------------------------- | ----------------------------------------------- |
+| `air`       | 3 × 5-wide RAIDZ1 (15 drives), 1 SLOG | 15 × 22 TB Seagate ST22000NT001, 1 TB Samsung 980 PRO | 300 TiB raw, lz4, 1M recordsize, bulk and media |
+| `backups`   | 1 mirror of 2                         | 2 × 4 TB Seagate FireCuda 530                         | 3.6 TiB, lz4, database and app backups          |
+| `boot-pool` | single device                         | 250 GB WD Black SN770                                 | TrueNAS boot                                    |
 
 ### Networking
 
