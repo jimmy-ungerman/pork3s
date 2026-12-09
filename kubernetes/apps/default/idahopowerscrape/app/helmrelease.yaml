@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/idahopowerscrape
-              tag: 1.2.0@sha256:3bc77b1658a3db61c33d13948245260aea339ef9efccb349eb9eea6651090df2
+              tag: 1.3.0@sha256:0c3d8f078f8e54f1044681f15116ec2959dc41c740f5ca4212e87bfd39fa79c8
             env:
               PORT: &port 5124
               HA_URL: http://home-assistant.default.svc.cluster.local:8123
@@ -64,3 +64,8 @@ spec:
         ports:
           http:
             port: *port
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: http
+            path: /metrics
