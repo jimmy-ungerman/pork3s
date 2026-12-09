@@ -48,7 +48,9 @@ spec:
               - { name: small, expr: pr.lines <= 400 }
       confidence:
         # Trial: scored by the Spark rather than Claude, so a Sonnet-written change is not
-        # scored by Sonnet. Fallback is the ChatGPT plan, not a paid key.
+        # scored by Sonnet. Fallback is the ChatGPT plan, not a paid key. The scorer's call is
+        # bounded by two minutes including the wait for a model slot, not by the spark provider's
+        # 15m timeout, so a slower scoring falls to the ChatGPT fallback.
         model: spark/qwen4-35b-a3b
         fallback: chatgpt/~sol-latest
       embedding:
@@ -76,6 +78,10 @@ spec:
           baseUrl: http://tensorfold.ai.svc.cluster.local:8888/v1
           apiKey: { env: KRITIKA_SPARK_API_KEY } # TensorFold takes no key; any value works
           timeout: 15m # ~60 tok/s with thinking on, so a large review can run past the 5m default
+          # TensorFold has 16 slots (--parallel) on one GPU, shared with LiteLLM and HA Assist. Each
+          # stream slows as more run, so kritika's default of 8 would let a burst of reviews crowd
+          # out Assist and push calls past their timeouts; 4 leaves room for them
+          concurrency: 4
           # Self-hosted, so calls are free rather than unpriced (only the electricity is real)
           pricing:
             qwen4-35b-a3b: { input: 0, output: 0 }
