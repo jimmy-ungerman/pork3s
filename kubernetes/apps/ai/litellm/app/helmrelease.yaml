@@ -128,6 +128,8 @@ spec:
                   model: openai/qwen4-35b-a3b
                   api_base: http://tensorfold.ai.svc.cluster.local:8888/v1
                   api_key: none
+                  # Thinking runs ~60 tok/s, so a large kritika review can outlast the 180s default
+                  timeout: 900
               # Thinking off: lower latency, for Home Assistant voice
               - model_name: qwen4-35b-a3b-instant
                 litellm_params:
