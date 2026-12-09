@@ -51,10 +51,15 @@ jobs:
         id: extract
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
+        # TensorFold is arm64 only (it runs on iroh); the pull job runs on an amd64 node and cannot pull it
         run: |
-          echo 'images<<EOF' >> $GITHUB_OUTPUT
-          mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- flate diff images -o json >> $GITHUB_OUTPUT
-          echo 'EOF' >> $GITHUB_OUTPUT
+          set -o pipefail
+          {
+            echo 'images<<EOF'
+            mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- flate diff images -o json |
+              jq -c 'map(select(startswith("ghcr.io/jimmy-ungerman/tensorfold-") | not))'
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
 
   pull-images:
     if: >-
