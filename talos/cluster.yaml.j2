@@ -2,7 +2,7 @@
 version: v1alpha1
 machine:
   ca:
-    crt: op://kube-secrets/talos/MACHINE_CA_CRT
+    crt: {{ certs.os.crt }}
   features:
     apidCheckExtKeyUsage: true
     diskQuotaSupport: true
@@ -13,9 +13,9 @@ machine:
     destinations:
       - endpoint: tcp://10.43.0.60:6050/
         format: json_lines
-  token: op://kube-secrets/talos/MACHINE_TOKEN
+  token: {{ trustdinfo.token }}
 cluster:
-  token: op://kube-secrets/talos/CLUSTER_TOKEN
+  token: {{ secrets.bootstraptoken }}
 ---
 apiVersion: v1alpha1
 kind: KubeClusterConfig
@@ -38,8 +38,8 @@ endpoint: https://discovery.talos.dev/
 ---
 apiVersion: v1alpha1
 kind: DiscoveryIdentityConfig
-clusterID: op://kube-secrets/talos/CLUSTER_ID
-clusterSecret: op://kube-secrets/talos/CLUSTER_SECRET
+clusterID: {{ cluster.id }}
+clusterSecret: {{ cluster.secret }}
 ---
 apiVersion: v1alpha1
 kind: UnattendedInstallConfig

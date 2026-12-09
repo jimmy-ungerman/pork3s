@@ -17,19 +17,18 @@ permissions:
   contents: read
 
 env:
+  FLATE_PATH: ./kubernetes/apps
   # renovate: datasource=github-releases depName=home-operations/flate
   FLATE_VERSION: "0.8.2"
-  # renovate: datasource=github-releases depName=casey/just
-  JUST_VERSION: "1.59.0"
   # renovate: datasource=github-releases depName=mitsuhiko/minijinja
   MINIJINJA_VERSION: "3.1.0"
   # renovate: datasource=custom.talos-factory depName=siderolabs/talos
   TALOS_VERSION: v1.15.0-beta.1
 
 jobs:
-  image-pull-extract:
+  extract-images:
     if: ${{ github.event_name == 'pull_request' }}
-    name: Image Pull - Extract Images
+    name: Extract Images
     runs-on: ubuntu-26.04
     permissions:
       contents: read
@@ -52,30 +51,30 @@ jobs:
         id: extract
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
+        # TensorFold is arm64 only (it runs on iroh); the pull job runs on an amd64 node and cannot pull it
         run: |
           set -o pipefail
           {
             echo 'images<<EOF'
-            # Drop arm64-only images (the Spark's model server): the pull job runs on an amd64 node and cannot pull them
-            mise exec "github:home-operations/flate@${FLATE_VERSION}" -- flate diff images -p ./kubernetes/apps --supply .github/fixtures/flate/cloudflare-tunnel-id-secret.yaml --skip-kinds Secret,CustomResourceDefinition,ClusterPolicy -o json |
-              jq -c 'map(select(startswith("ghcr.io/miaai-lab/") or startswith("ghcr.io/jimmy-ungerman/tensorfold-") | not))'
+            mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- flate diff images -o json |
+              jq -c 'map(select(startswith("ghcr.io/jimmy-ungerman/tensorfold-") | not))'
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
-  image-pull:
+  pull-images:
     if: >-
       ${{
-        needs.image-pull-extract.outputs.images != '[]' &&
+        needs.extract-images.outputs.images != '[]' &&
         github.event.pull_request.head.repo.full_name == github.repository
       }}
-    needs: image-pull-extract
-    name: Image Pull - Pull Images
-    runs-on: pork-zoomies
+    needs: extract-images
+    name: Pull Images
+    runs-on: pork3s-runner
     permissions:
       contents: read
     strategy:
       matrix:
-        image: ${{ fromJSON(needs.image-pull-extract.outputs.images) }}
+        image: ${{ fromJSON(needs.extract-images.outputs.images) }}
       max-parallel: 4
       fail-fast: false
     steps:
@@ -108,17 +107,15 @@ jobs:
           cache: false
           install: false
 
-      # Secrets created out-of-band are stubbed in .github/flate/supply.yaml
-      # `flate diff` never renders the FluxInstance root layer, so shared components are only checked by a full run
+      # --base never renders the FluxInstance root layer, so shared components are only checked by a full run
       - name: Run Flate
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
-          MISE_NO_HOOKS: "1"
-        run: mise exec "github:home-operations/flate@${FLATE_VERSION}" -- flate test --path ./kubernetes/apps --supply .github/flate/supply.yaml
+        run: mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- flate test
 
   talos:
     name: Talos
-    runs-on: pork-zoomies
+    runs-on: ubuntu-26.04
     permissions:
       contents: read
     steps:
@@ -133,12 +130,10 @@ jobs:
           cache: false
           install: false
 
-      # Renders every node with a generated throwaway secrets bundle, so no 1Password is needed
       - name: Validate Talos Configs
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
-          MISE_NO_HOOKS: "1"
-        run: mise exec "just@${JUST_VERSION}" "talosctl@${TALOS_VERSION}" "github:mitsuhiko/minijinja@${MINIJINJA_VERSION}" yq jq -- just talos validate
+        run: mise run --tool "talosctl@${TALOS_VERSION}" --tool "github:mitsuhiko/minijinja@${MINIJINJA_VERSION}" //talos:validate
 
   zizmor:
     name: Zizmor
@@ -161,9 +156,9 @@ jobs:
     if: ${{ !cancelled() }}
     name: Build Success
     needs:
+      - extract-images
       - flate
-      - image-pull-extract
-      - image-pull
+      - pull-images
       - talos
       - zizmor
     runs-on: ubuntu-26.04

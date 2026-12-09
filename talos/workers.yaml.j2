@@ -6,4 +6,4 @@ machine:
 apiVersion: v1alpha1
 kind: KubeAPIServerCAConfig
 acceptedCAs:
-  - !!binary op://kube-secrets/talos/CLUSTER_CA_CRT
+  - !!binary {{ certs.k8s.crt }}

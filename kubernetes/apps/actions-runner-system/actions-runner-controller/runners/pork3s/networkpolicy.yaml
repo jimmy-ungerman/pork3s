@@ -3,7 +3,7 @@
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
-  name: &name pork-zoomies
+  name: &name pork3s-runner
 spec:
   endpointSelector:
     matchLabels:
