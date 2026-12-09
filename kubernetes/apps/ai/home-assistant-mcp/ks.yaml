@@ -8,13 +8,13 @@ spec:
   components:
     - ../../../../components/kopiur/statefulset
   interval: 1h
-  path: ./kubernetes/apps/default/home-assistant-mcp/app
+  path: ./kubernetes/apps/ai/home-assistant-mcp/app
   postBuild:
     substitute:
       APP: home-assistant-mcp
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.home-assistant-mcp
+    name: ai.home-assistant-mcp
     namespace: flux-system
-  targetNamespace: default
+  targetNamespace: ai
