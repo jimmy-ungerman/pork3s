@@ -1,0 +1,16 @@
+---
+# Holds gatus.db (uptime history). The name predates this manifest; renaming it would start an empty volume.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: config-gatus-0
+  annotations:
+    # A revert or app removal must not delete the history
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: ceph-block
