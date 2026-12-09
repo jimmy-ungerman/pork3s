@@ -21,7 +21,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/idahopowerscrape
-              tag: 1.1.0@sha256:59c38ca7d19515eacf30c1630e618d330c0cf2f5dcae1ad99bff1646cf2a81bb
+              tag: 1.1.1@sha256:7fc0a9cb147601811ee12c1bdea46ee402deed80cf8462e0b5269fd9576ecd92
             env:
               PORT: &port 5124
               HA_URL: http://home-assistant.default.svc.cluster.local:8123
