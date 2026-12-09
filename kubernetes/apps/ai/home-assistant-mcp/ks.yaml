@@ -1,0 +1,38 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: home-assistant-mcp
+spec:
+  components:
+    - ../../../../components/kopiur/statefulset
+  interval: 1h
+  path: ./kubernetes/apps/ai/home-assistant-mcp/app
+  postBuild:
+    substitute:
+      APP: home-assistant-mcp
+  # One-time: snapshots taken before the move to ai are filed under kopia hostname `default`.
+  # Drop this patch once the first snapshot has run in ai, so restores follow the policy again.
+  patches:
+    - target:
+        kind: Restore
+      patch: |-
+        - op: replace
+          path: /spec/source
+          value:
+            identity:
+              hostname: default
+              username: home-assistant-mcp
+              sourcePath: /pvc/home-assistant-mcp
+        - op: add
+          path: /spec/repository
+          value:
+            kind: ClusterRepository
+            name: ba-sing-se
+  prune: true
+  sourceRef:
+    kind: ExternalArtifact
+    name: ai.home-assistant-mcp
+    namespace: flux-system
+  targetNamespace: ai

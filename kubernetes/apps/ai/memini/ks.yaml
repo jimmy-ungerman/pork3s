@@ -11,21 +11,39 @@ spec:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       name: embeddings
-      namespace: default
+      namespace: ai
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       name: memini
-      namespace: default
+      namespace: ai
   interval: 1h
-  path: ./kubernetes/apps/default/memini/app
+  path: ./kubernetes/apps/ai/memini/app
   postBuild:
     substitute:
       APP: memini
       KOPIUR_PUID: "65532" # memini runs as 65532; the mover must read its files
       KOPIUR_PGID: "65532"
+  # One-time: snapshots taken before the move to ai are filed under kopia hostname `default`.
+  # Drop this patch once the first snapshot has run in ai, so restores follow the policy again.
+  patches:
+    - target:
+        kind: Restore
+      patch: |-
+        - op: replace
+          path: /spec/source
+          value:
+            identity:
+              hostname: default
+              username: memini
+              sourcePath: /pvc/memini
+        - op: add
+          path: /spec/repository
+          value:
+            kind: ClusterRepository
+            name: ba-sing-se
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.memini
+    name: ai.memini
     namespace: flux-system
-  targetNamespace: default
+  targetNamespace: ai

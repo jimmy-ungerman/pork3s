@@ -25,7 +25,7 @@ spec:
             image:
               repository: ghcr.io/eleboucher/memini
             env:
-              MEMINI_EMBED_BASE_URL: http://embeddings.default.svc.cluster.local:8080/v1
+              MEMINI_EMBED_BASE_URL: http://embeddings.ai.svc.cluster.local:8080/v1
               MEMINI_EMBED_MODEL: BAAI/bge-m3
               # Wrong-width responses are rejected; changing this on an existing store needs export/import into a fresh one
               MEMINI_EMBED_DIMS: "1024"

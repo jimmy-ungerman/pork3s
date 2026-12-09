@@ -1,0 +1,83 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: unifi-protect-mcp
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
+
+  values:
+    controllers:
+      unifi-protect-mcp:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/sirkirby/unifi-protect-mcp
+              tag: 0.16.0@sha256:021c2a33e4d36a215b36d9be3066bbd0f5ba2d5d8e333607f75958646d015f2b
+            env:
+              TZ: America/Boise
+              UNIFI_HOST: unifi.porkboi.io
+              UNIFI_MCP_ALLOWED_HOSTS: localhost,127.0.0.1,unifi-protect-mcp.porkboi.io
+              UNIFI_MCP_HOST: 0.0.0.0
+              UNIFI_MCP_HTTP_ENABLED: true
+              UNIFI_MCP_PORT: 3001
+              UNIFI_PROTECT_VERIFY_SSL: true
+              XDG_CONFIG_HOME: /run/unifi-protect
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 3001
+              readiness: *probe
+              startup: *probe
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
+
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+
+    service:
+      app:
+        ports:
+          http:
+            port: 3001
+
+    persistence:
+      run:
+        type: emptyDir
+        medium: Memory
+        globalMounts:
+          - path: /run/unifi-protect
+
+    route:
+      app:
+        hostnames:
+          - "{{ .Release.Name }}.porkboi.io"
+        parentRefs:
+          - name: envoy-internal
+            namespace: network

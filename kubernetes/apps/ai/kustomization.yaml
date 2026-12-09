@@ -9,8 +9,12 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./home-assistant-mcp/ks.yaml
   - ./litellm/ks.yaml
+  - ./memini/ks.yaml
   - ./open-webui/ks.yaml
   - ./piper/ks.yaml
   - ./tensorfold/ks.yaml
+  - ./unifi-mcp/ks.yaml
+  - ./unifi-protect-mcp/ks.yaml
   - ./whisper/ks.yaml
