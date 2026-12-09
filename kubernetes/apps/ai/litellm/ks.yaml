@@ -27,8 +27,7 @@ spec:
   postBuild:
     substitute:
       APP: litellm
-      # Archive folder this cluster has always used; the component default is pg<major>.
-      CNPG_SERVER: litellm-postgres
+      CNPG_MAJOR: "18"
   prune: true
   sourceRef:
     kind: ExternalArtifact
