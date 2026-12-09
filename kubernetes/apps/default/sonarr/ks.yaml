@@ -7,12 +7,13 @@ metadata:
 spec:
   components:
     - ../../../../components/zeroscaler
-    - ../../../../components/kopiur/backup
+    - ../../../../components/kopiur/statefulset
   interval: 1h
   path: ./kubernetes/apps/default/sonarr/app
   postBuild:
     substitute:
       APP: sonarr
+      CONTROLLER: StatefulSet
       KOPIUR_CAPACITY: 5Gi
   prune: true
   sourceRef:
