@@ -7,9 +7,12 @@ metadata:
 # Downgrading to v0.13.4 or earlier: v0.13.5 converted the chat history, which older versions
 # cannot read. Restore the pre-upgrade backup (Snapshot ai/open-webui-pre-0-13-5) first.
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: open-webui
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   interval: 1h
   timeout: 10m
   values:

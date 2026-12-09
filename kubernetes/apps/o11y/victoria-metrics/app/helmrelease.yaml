@@ -12,9 +12,12 @@ spec:
   upgrade:
     strategy:
       name: RetryOnFailure
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: victoria-metrics
+    spec:
+      url: oci://ghcr.io/victoriametrics/helm-charts/victoria-metrics-k8s-stack
+      ref:
+        tag: 0.100.1
   interval: 1h
   valuesFrom:
     - kind: ConfigMap

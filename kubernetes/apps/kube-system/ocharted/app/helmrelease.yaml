@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: ocharted
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: ocharted
+    spec:
+      url: oci://ghcr.io/home-operations/charts/ocharted
+      ref:
+        tag: 0.1.8
   interval: 1h
   values:
     replicaCount: 2

@@ -5,9 +5,12 @@ kind: HelmRelease
 metadata:
   name: whisper
 spec:
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: whisper
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   interval: 1h
   timeout: 10m
   values:
@@ -28,7 +31,7 @@ spec:
           app:
             image:
               repository: docker.io/rhasspy/wyoming-whisper
-              tag: 3.11.1@sha256:c47201a3780a7561284006f2380340ece0f9386cfd88f6d758f2018ed24fdd6d
+              tag: 3.12.0@sha256:02221f39679d361139c410a092641e0eade7e1f8692925825ffda2053b5453f3
             args:
               - --model
               - small-int8
