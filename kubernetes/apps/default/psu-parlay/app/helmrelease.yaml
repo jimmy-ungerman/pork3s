@@ -6,9 +6,12 @@ metadata:
   name: psu-parlay
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: psu-parlay
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       psu-parlay:

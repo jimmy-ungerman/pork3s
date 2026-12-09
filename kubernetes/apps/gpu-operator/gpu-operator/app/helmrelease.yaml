@@ -6,12 +6,11 @@ metadata:
   name: gpu-operator
 spec:
   chart:
+    kind: OCIRepository
     spec:
-      chart: gpu-operator
-      version: v26.7.3
-      sourceRef:
-        kind: HelmRepository
-        name: nvidia
+      url: oci://ghcr.io/home-operations/charts-mirror/nvidia-gpu-operator
+      ref:
+        tag: 26.7.3
   interval: 1h
   values:
     # Talos 1.15's NVIDIA extension only ships the driver userspace and persistence

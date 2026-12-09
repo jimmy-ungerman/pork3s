@@ -10,9 +10,12 @@ metadata:
 # checked running against a database 1.18.10 had migrated, so a rollback to it is safe.
 spec:
   interval: 1h
-  chartRef:
+  chart:
     kind: OCIRepository
-    name: big10survivor
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.3.0
   values:
     controllers:
       big10survivor:

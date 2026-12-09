@@ -5,5 +5,4 @@ kind: Kustomization
 resources:
   - ./prometheusrule.yaml
   - ./helmrelease.yaml
-  - ./ocirepository.yaml
   - ./pdb.yaml
