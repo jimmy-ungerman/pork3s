@@ -34,7 +34,6 @@ apiVersion: v1alpha1
 kind: KubeNodeConfig
 labels:
   topology.kubernetes.io/zone: m
-  node.kubernetes.io/gpu: "true"
   node.kubernetes.io/ai: "true"
 taints:
   ai: "true:NoSchedule" # Only workloads that tolerate this run here (keeps Rook, apps off the Spark)

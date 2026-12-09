@@ -11,13 +11,13 @@ spec:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       name: embeddings
-      namespace: default
+      namespace: ai
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       name: memini
-      namespace: default
+      namespace: ai
   interval: 1h
-  path: ./kubernetes/apps/default/memini/app
+  path: ./kubernetes/apps/ai/memini/app
   postBuild:
     substitute:
       APP: memini
@@ -26,6 +26,6 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.memini
+    name: ai.memini
     namespace: flux-system
-  targetNamespace: default
+  targetNamespace: ai

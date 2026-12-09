@@ -12,23 +12,24 @@ spec:
       ref:
         tag: 1.2.0
   interval: 1h
-  # The chart has no clusterIP value, and Talos needs a fixed address, so pin it
-  # here. talos/cluster.yaml.j2 repeats this IP, because the host network
-  # namespace cannot resolve cluster DNS. The pod stamps its own node name, so
-  # each node must reach its local pod (the chart's Service is already
-  # internalTrafficPolicy: Local).
+  # talos/cluster.yaml.j2 sends to 127.0.0.1:6050 from the host network namespace,
+  # so each pod runs on the host network and listens on loopback. Talos tags every
+  # line with its node, so the pod needs no node name of its own.
   postRenderers:
     - kustomize:
         patches:
           - patch: |-
-              apiVersion: v1
-              kind: Service
+              apiVersion: apps/v1
+              kind: DaemonSet
               metadata:
                 name: talos-logs-relay
               spec:
-                clusterIP: 10.43.0.60
+                template:
+                  spec:
+                    hostNetwork: true
+                    dnsPolicy: ClusterFirstWithHostNet
             target:
-              kind: Service
+              kind: DaemonSet
               name: talos-logs-relay
   values:
     fullnameOverride: *app
@@ -48,18 +49,6 @@ spec:
         memory: 32Mi
       limits:
         memory: 128Mi
-    env:
-      - name: NODE_NAME
-        valueFrom:
-          fieldRef:
-            fieldPath: spec.nodeName
-    service:
-      enabled: true
-      additionalPorts:
-        - name: talos
-          port: 6050
-          containerPort: 6050
-          protocol: TCP
     serviceMonitor:
       enabled: true
     # Only the Talos input is used, so skip the container log mounts.
@@ -96,6 +85,7 @@ spec:
           - name: tcp
             alias: talos
             tag: talos
+            listen: 127.0.0.1
             port: 6050
             buffer_size: 256
             chunk_size: 64
@@ -120,7 +110,6 @@ spec:
           - name: modify
             match: talos
             hard_rename: talos-level level
-            set: node ${NODE_NAME}
         # syslogd puts its message in content, not msg.
         outputs:
           - name: http

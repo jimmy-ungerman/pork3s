@@ -28,6 +28,7 @@ spec:
   sources:
     - pvc:
         name: vmsingle-victoria-metrics
+      sourcePathOverride: /pvc/vmsingle
   verification:
     quick:
       schedule:
