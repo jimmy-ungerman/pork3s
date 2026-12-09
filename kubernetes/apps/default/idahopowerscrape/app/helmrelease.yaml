@@ -21,13 +21,20 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/idahopowerscrape
-              tag: 1.3.0@sha256:0c3d8f078f8e54f1044681f15116ec2959dc41c740f5ca4212e87bfd39fa79c8
+              tag: 1.4.0@sha256:08c71354073c102aa9400375ac939bec8d31ede024e35bdf84b2977b638d0be2
             env:
               PORT: &port 5124
               HA_URL: http://home-assistant.default.svc.cluster.local:8123
               # in-cluster http to HA; the token never leaves the cluster network
               HA_ALLOW_INSECURE: "true"
               LOOKBACK_DAYS: "7"
+              # Priced at the house's tier once Idaho Power publishes each hour:
+              # the Wall Connector from its Home Assistant energy statistic, and the
+              # rack from VictoriaMetrics (UPS load % of its nominal watts).
+              HA_DEVICE_COSTS: sensor.tesla_wall_connector_energy=tesla_charger
+              VM_URL: http://vmsingle-victoria-metrics.o11y.svc.cluster.local:8428
+              VM_DEVICES: |
+                homelab_rack=sum(network_ups_tools_ups_load{ups="ups"} * network_ups_tools_ups_realpower_nominal{ups="ups"}) / 100
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
