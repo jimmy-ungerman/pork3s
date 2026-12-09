@@ -4,6 +4,9 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: config-gatus-0
+  annotations:
+    # A revert or app removal must not delete the history
+    kustomize.toolkit.fluxcd.io/prune: disabled
 spec:
   accessModes:
     - ReadWriteOnce
