@@ -13,7 +13,7 @@ spec:
       contentCacheSize: { percent: 50 }
       metadataCacheSize: { percent: 12 }
       mode: Persistent
-      storageClassName: miroir-slow
+      storageClassName: miroir-slow-local
     # Matches the vmsingle pod, so the mover can read its files
     securityContext:
       runAsUser: 65534
