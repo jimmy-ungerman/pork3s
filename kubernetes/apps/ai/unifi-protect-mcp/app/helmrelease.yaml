@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sirkirby/unifi-protect-mcp
-              tag: 0.16.0@sha256:021c2a33e4d36a215b36d9be3066bbd0f5ba2d5d8e333607f75958646d015f2b
+              tag: 0.17.1@sha256:ef5fb2c0a65910a92d851259afd9cf2a9af92fb9355c4d3d9a3d026aa2033bcc
             env:
               TZ: America/Boise
               UNIFI_HOST: unifi.porkboi.io
