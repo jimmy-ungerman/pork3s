@@ -14,7 +14,6 @@ spec:
   postBuild:
     substitute:
       APP: jellyfin
-      CONTROLLER: StatefulSet
       KOPIUR_CAPACITY: 50Gi
   prune: true
   sourceRef:
