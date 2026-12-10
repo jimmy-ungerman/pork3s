@@ -17,6 +17,16 @@ spec:
             summary: >-
               LiteLLM has had no ready pod for 10 minutes; every AI client is cut off
 
+        # A single replica still serves traffic, so this is only a warning; it means the PDB has no headroom
+        - alert: LiteLLMDegraded
+          expr: kube_deployment_status_replicas_available{namespace="ai", deployment="litellm"} == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              LiteLLM has run on one of its two replicas for 30 minutes; a node drain or rollout would now take the gateway down
+
         - alert: LiteLLMMetricsDown
           expr: up{job="litellm"} == 0
           for: 10m
