@@ -20,7 +20,7 @@ kubernetes/
   components/              reusable kustomize components (see below)
 talos/                     machine config templates and per-node patches
 .github/workflows/         CI, label sync, tag, tensorfold image build
-.claude/skills/, .agents/skills/   repo skills (PR review, drift check)
+.agents/skills/            repo skills (PR review)
 ```
 
 Namespaces under `kubernetes/apps`: `actions-runner-system`, `ai`, `cert-manager`, `cnpg-system`, `default`, `dragonfly-system`, `external-secrets`, `flux-system`, `gpu-operator`, `kopiur-system`, `kritika-system`, `kube-system`, `miroir-system`, `network`, `o11y`, `rook-ceph`, `system-upgrade`.
