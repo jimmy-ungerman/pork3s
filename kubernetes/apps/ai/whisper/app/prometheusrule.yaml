@@ -1,0 +1,18 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: whisper-rules
+spec:
+  groups:
+    - name: whisper.rules
+      rules:
+        - alert: WhisperUnavailable
+          expr: kube_deployment_status_replicas_available{namespace="ai", deployment="whisper"} == 0
+          for: 15m # First start downloads the model, so allow for it
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Whisper has had no ready pod for 15 minutes; the Echo Show and other Assist satellites cannot transcribe speech
