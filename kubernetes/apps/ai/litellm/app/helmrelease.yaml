@@ -159,6 +159,37 @@ spec:
                 litellm_params:
                   model: anthropic/claude-sonnet-5-5
                   api_key: os.environ/ANTHROPIC_API_KEY
+              # kritika-cloud: kritika's fallback when the Spark is down. One model name, three tiers:
+              # the router takes the lowest `order` that is healthy and under its own 30-day budget,
+              # so reviews go to Opus until it has spent $30, then Sonnet until $20, then Qwen4 on
+              # OpenRouter (the Spark's own model, cents per review) with no cap. A tier that errors
+              # also falls to the next. Only the kritika key may call it.
+              - model_name: kritika-cloud
+                litellm_params: &kritikaClaude
+                  model: anthropic/claude-opus-5-5
+                  api_key: os.environ/ANTHROPIC_API_KEY
+                  order: 1
+                  max_budget: 30
+                  budget_duration: 30d
+                  # An agent review resends the whole conversation each step; caching the system
+                  # prompt and the newest message makes every step read the last one's prefix
+                  cache_control_injection_points:
+                    - { location: message, role: system }
+                    - { location: message, index: -1 }
+              - model_name: kritika-cloud
+                litellm_params:
+                  <<: *kritikaClaude
+                  model: anthropic/claude-sonnet-5-5
+                  order: 2
+                  max_budget: 20
+              - model_name: kritika-cloud
+                litellm_params:
+                  model: openrouter/qwen/qwen4-35b-a3b
+                  api_key: os.environ/OPENROUTER_API_KEY
+                  order: 3
+                  # LiteLLM has no price for this model; without one its spend counts as $0
+                  input_cost_per_token: 0.000000024
+                  output_cost_per_token: 0.000000144
               # Code embeddings for kritika's similar-code search. OpenRouter serves embeddings over
               # its OpenAI-compatible API, so route it as a plain OpenAI endpoint.
               - model_name: voyage-code-4
@@ -201,8 +232,9 @@ spec:
               # /metrics is cluster-internal; let the ServiceMonitor scrape it without the master key
               require_auth_for_metrics_endpoint: false
             router_settings:
-              # Every model name has a single deployment: a cooldown only keeps rejecting requests
-              # after the backend is healthy again, since there is nothing to fail over to
+              # Most model names have a single deployment, where a cooldown only keeps rejecting
+              # requests after the backend is healthy again. kritika-cloud's tiers move on by order
+              # and budget, and on an error the retry goes to the next tier anyway
               disable_cooldowns: true
               num_retries: 2
               retry_after: 5
