@@ -230,9 +230,11 @@ spec:
                 - qwen4-35b-a3b-instant
             litellm_settings:
               drop_params: true
-              # Hard ceiling on all spend through this proxy. The Spark models are priced at $0, so
-              # this is all cloud spend (Anthropic and OpenRouter). Past it every paid call fails
-              # until the 30-day window rolls over, which is deliberate
+              # Ceiling on all spend through this proxy, shared by every key (kritika, Open WebUI,
+              # ...), not reserved for kritika. The Spark models are priced at $0, so this is all
+              # cloud spend (Anthropic and OpenRouter). It is read during auth, before each call, so
+              # requests already in flight are admitted against the same figure and spend can pass
+              # it; past it every paid call fails until the 30-day window rolls over
               max_budget: 20
               budget_duration: 30d
               request_timeout: 180
