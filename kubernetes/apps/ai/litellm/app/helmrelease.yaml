@@ -147,6 +147,9 @@ spec:
                   extra_body:
                     chat_template_kwargs:
                       enable_thinking: false
+                  # Thinking is already off here, and TensorFold rejects reasoning_effort alongside
+                  # enable_thinking=false with a 400; opencode sends reasoning_effort=low by default
+                  additional_drop_params: ["reasoning_effort"]
               # Hosted models, paid per token. Kritika's review and fallback passes use these.
               - model_name: claude-opus
                 litellm_params:
@@ -182,6 +185,14 @@ spec:
               # Keep the spend-log table from growing forever
               maximum_spend_logs_retention_period: 30d
               maximum_spend_logs_retention_interval: 1d
+              # Without background checks, every GET /health sends a real request to every model,
+              # Claude and OpenRouter included, and is billed. With them, /health reads the cache.
+              # Only the free TensorFold groups are probed; the paid ones show no health entry.
+              background_health_checks: true
+              health_check_interval: 300
+              background_health_check_model_groups:
+                - qwen4-35b-a3b
+                - qwen4-35b-a3b-instant
             litellm_settings:
               drop_params: true
               request_timeout: 180
@@ -195,6 +206,10 @@ spec:
               disable_cooldowns: true
               num_retries: 2
               retry_after: 5
+              # A timeout on qwen4-35b-a3b already waited 900s; two retries would hold the caller for
+              # 45 minutes on a backend that is hung or still loading. Fail fast on timeouts instead.
+              retry_policy:
+                TimeoutErrorRetries: 0
 
     defaultPodOptions:
       topologySpreadConstraints:
