@@ -120,7 +120,7 @@ Specific traps:
 ## Not in this repo
 
 - **Home Assistant** automations, dashboards and entities live in HA itself and are managed through the ha-mcp server, not here. Only the HA deployment lives in `kubernetes/apps/default/home-assistant`.
-- Network config (UniFi VLANs, firewall) lives in the UniFi controller. A UniFi MCP is exposed at `unifi-mcp.porkboi.io` (see `opencode.json`).
+- Network config (UniFi VLANs, firewall) lives in the UniFi controller. A UniFi MCP is exposed at `unifi-mcp.porkboi.io` (see `kubernetes/apps/ai/unifi-mcp`).
 - Shared agent memory runs on memini (`memini.porkboi.io`, deployed from `kubernetes/apps/ai/memini`). Do not store secrets in it.
 
 ## Style
