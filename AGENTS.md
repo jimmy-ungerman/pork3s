@@ -20,7 +20,7 @@ kubernetes/
   components/              reusable kustomize components (see below)
 talos/                     machine config templates and per-node patches
 .github/workflows/         CI, label sync, tag, tensorfold image build
-.agents/skills/            repo skills (PR review)
+.agents/skills/            repo skills for all agents (.claude/skills is a local symlink to it)
 ```
 
 Namespaces under `kubernetes/apps`: `actions-runner-system`, `ai`, `cert-manager`, `cnpg-system`, `default`, `dragonfly-system`, `external-secrets`, `flux-system`, `gpu-operator`, `kopiur-system`, `kritika-system`, `kube-system`, `miroir-system`, `network`, `o11y`, `rook-ceph`, `system-upgrade`.
@@ -100,7 +100,7 @@ CI (`.github/workflows/ci.yaml`) runs Extract Images, Pull Images (pulls each ne
 - Commits and PR titles use Conventional Commits with the PR number appended: `fix(litellm): stop paid health probes (#3469)`. PRs squash-merge.
 - **Always pass `--repo jimmy-ungerman/pork3s` to `gh`.** The repo has no `upstream` remote now, but `gh` defaults have pointed at onedr0p before, and writing to the wrong repo is bad.
 - Renovate is the **Mend app** (PRs from `app/renovate`, dashboard in issue 9), not a self-hosted job. When a reviewer or Kritika calls out a fix on a Renovate PR, push it onto the Renovate branch instead of opening a separate PR.
-- Use `review-open-pr` (triage and merge) and `reviewing-pull-requests` for PR work, and `reference-repo-drift-check` to compare against onedr0p/home-ops and buroa/home-ops.
+- Use `reviewing-pull-requests` for PR work and `reference-repo-drift-check` to compare against onedr0p/home-ops and buroa/home-ops.
 
 ## High-care areas
 
