@@ -130,6 +130,9 @@ spec:
                   model: hosted_vllm/qwen4-35b-a3b
                   api_base: http://tensorfold.ai.svc.cluster.local:8888/v1
                   api_key: none
+                  # Self-hosted, so free: an explicit zero is recorded as $0 spend instead of no cost
+                  input_cost_per_token: 0
+                  output_cost_per_token: 0
                   # Thinking runs ~60 tok/s, so a large kritika review can outlast the 180s default
                   timeout: 900
               # Thinking off: lower latency, for Home Assistant voice
@@ -138,6 +141,9 @@ spec:
                   model: hosted_vllm/qwen4-35b-a3b
                   api_base: http://tensorfold.ai.svc.cluster.local:8888/v1
                   api_key: none
+                  # Self-hosted, so free: an explicit zero is recorded as $0 spend instead of no cost
+                  input_cost_per_token: 0
+                  output_cost_per_token: 0
                   extra_body:
                     chat_template_kwargs:
                       enable_thinking: false
