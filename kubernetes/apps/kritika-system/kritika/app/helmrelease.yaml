@@ -45,7 +45,7 @@ spec:
           # or OpenRouter Qwen4 by what each has left of its budget.
           - name: spark
             model: spark/qwen4-35b-a3b
-            fallback: spark/kritika-cloud
+            fallback: litellm/kritika-cloud
             when:
               - { name: small, expr: pr.lines <= 400 }
       confidence:
@@ -54,7 +54,7 @@ spec:
         # scorer's call is bounded by two minutes including the wait for a model slot, not by the
         # spark provider's 15m timeout, so a slower scoring falls to the fallback.
         model: spark/qwen4-35b-a3b
-        fallback: spark/kritika-cloud
+        fallback: litellm/kritika-cloud
       embedding:
         model: openrouter/voyageai/voyage-code-4
         dims: 1024
@@ -89,9 +89,19 @@ spec:
           # Self-hosted, so calls are free rather than unpriced (only the electricity is real)
           pricing:
             qwen4-35b-a3b: { input: 0, output: 0 }
-            # LiteLLM reports no cost on non-streamed calls, so kritika prices the fallback itself,
-            # at Opus rates: an upper bound, since the Sonnet and Qwen4 tiers cost less. LiteLLM's
-            # spend for the kritika key is the exact figure.
+        # The same gateway and key as `spark`, for the paid kritika-cloud fallback. A provider of its
+        # own gives the fallback its own slots: on `spark` it would share the 4 that protect the GPU,
+        # and a burst of reviews during a Spark outage would wait on them until the steps time out.
+        litellm:
+          type: openai
+          baseUrl: http://litellm.ai.svc.cluster.local:4000/v1
+          apiKey: { env: KRITIKA_LITELLM_API_KEY }
+          timeout: 15m
+          concurrency: 4
+          # LiteLLM reports no cost on non-streamed calls, so kritika prices the fallback itself,
+          # at Opus rates: an upper bound, since the Sonnet and Qwen4 tiers cost less. LiteLLM's
+          # spend for the kritika key is the exact figure.
+          pricing:
             kritika-cloud: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
         openrouter: { type: openrouter, apiKey: { env: KRITIKA_OPENROUTER_API_KEY } }
       egress:
