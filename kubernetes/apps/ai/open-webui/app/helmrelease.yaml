@@ -47,7 +47,7 @@ spec:
                 valueFrom:
                   secretKeyRef:
                     name: litellm-secret
-                    key: OPEN_WEBUI_API_KEY # LiteLLM virtual key limited to the free Spark groups (set in LiteLLM, not git)
+                    key: OPEN_WEBUI_API_KEY # restricted in LiteLLM to the Spark groups; see the litellm config
               DEFAULT_MODELS: qwen4-35b-a3b
               # Titles, tags and follow-ups would burn thinking tokens on the default model
               TASK_MODEL_EXTERNAL: qwen4-35b-a3b-instant

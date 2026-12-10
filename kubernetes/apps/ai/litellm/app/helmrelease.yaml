@@ -121,6 +121,10 @@ spec:
       config:
         data:
           config.yaml: |
+            # Virtual keys are not in git. OPEN_WEBUI_API_KEY (1Password item litellm) is restricted in
+            # LiteLLM to qwen4-35b-a3b and qwen4-35b-a3b-instant, so chat cannot spend the global
+            # budget below; if it is ever recreated, give it those models only. Any other key that
+            # can call a paid model draws from that same budget
             model_list:
               # TensorFold is a self-hosted OpenAI-compatible server, so the provider is hosted_vllm
               # (an HTTP endpoint at api_base), not openai (the OpenAI API) and not vllm (in-process)
