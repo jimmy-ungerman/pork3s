@@ -228,7 +228,9 @@ spec:
               drop_params: true
               request_timeout: 180
               telemetry: false
-              callbacks: ["prometheus"]
+              # cost_in_usage.py (below) puts the cost in non-streamed responses' usage, where
+              # kritika reads it, so its dashboard shows what each kritika-cloud tier really cost
+              callbacks: ["prometheus", "cost_in_usage.handler"]
               # /metrics is cluster-internal; let the ServiceMonitor scrape it without the master key
               require_auth_for_metrics_endpoint: false
             router_settings:
@@ -242,6 +244,35 @@ spec:
               # 45 minutes on a backend that is hung or still loading. Fail fast on timeouts instead.
               retry_policy:
                 TimeoutErrorRetries: 0
+
+          cost_in_usage.py: |
+            """Puts LiteLLM's computed cost into usage.cost on non-streamed responses.
+
+            LiteLLM adds usage.cost only to streamed responses. Kritika reads a call's cost from
+            usage.cost, so without it a non-streamed call through LiteLLM shows as unpriced there.
+            """
+
+            import logging
+
+            from litellm.integrations.custom_logger import CustomLogger
+
+            log = logging.getLogger(__name__)
+
+
+            class CostInUsage(CustomLogger):
+                async def async_post_call_success_hook(self, data, user_api_key_dict, response):
+                    # An exception raised here fails the request, so never let one out
+                    try:
+                        usage = getattr(response, "usage", None)
+                        cost = (getattr(response, "_hidden_params", None) or {}).get("response_cost")
+                        if usage is not None and isinstance(cost, (int, float)) and getattr(usage, "cost", None) is None:
+                            usage.cost = float(cost)
+                    except Exception:
+                        log.warning("cost_in_usage: could not add usage.cost", exc_info=True)
+                    return response
+
+
+            handler = CostInUsage()
 
     defaultPodOptions:
       topologySpreadConstraints:
@@ -297,4 +328,8 @@ spec:
         globalMounts:
           - path: /app/config.yaml
             subPath: config.yaml
+            readOnly: true
+          # LiteLLM imports callback modules from the config file's directory
+          - path: /app/cost_in_usage.py
+            subPath: cost_in_usage.py
             readOnly: true

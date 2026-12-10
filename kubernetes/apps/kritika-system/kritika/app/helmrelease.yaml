@@ -97,12 +97,9 @@ spec:
           baseUrl: http://litellm.ai.svc.cluster.local:4000/v1
           apiKey: { env: KRITIKA_LITELLM_API_KEY }
           timeout: 15m
+          # No pricing: LiteLLM reports each call's cost in usage.cost (its cost_in_usage callback),
+          # priced at whichever tier answered
           concurrency: 4
-          # LiteLLM reports no cost on non-streamed calls, so kritika prices the fallback itself,
-          # at Opus rates: an upper bound, since the Sonnet and Qwen4 tiers cost less. LiteLLM's
-          # spend for the kritika key is the exact figure.
-          pricing:
-            kritika-cloud: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 }
         openrouter: { type: openrouter, apiKey: { env: KRITIKA_OPENROUTER_API_KEY } }
       egress:
         allow: ["*"]
