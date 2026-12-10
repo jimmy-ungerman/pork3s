@@ -122,10 +122,12 @@ spec:
         data:
           config.yaml: |
             model_list:
+              # TensorFold is a self-hosted OpenAI-compatible server, so the provider is hosted_vllm
+              # (an HTTP endpoint at api_base), not openai (the OpenAI API) and not vllm (in-process)
               # Thinking on (the model's default): chat and coding
               - model_name: qwen4-35b-a3b
                 litellm_params:
-                  model: openai/qwen4-35b-a3b
+                  model: hosted_vllm/qwen4-35b-a3b
                   api_base: http://tensorfold.ai.svc.cluster.local:8888/v1
                   api_key: none
                   # Thinking runs ~60 tok/s, so a large kritika review can outlast the 180s default
@@ -133,7 +135,7 @@ spec:
               # Thinking off: lower latency, for Home Assistant voice
               - model_name: qwen4-35b-a3b-instant
                 litellm_params:
-                  model: openai/qwen4-35b-a3b
+                  model: hosted_vllm/qwen4-35b-a3b
                   api_base: http://tensorfold.ai.svc.cluster.local:8888/v1
                   api_key: none
                   extra_body:
