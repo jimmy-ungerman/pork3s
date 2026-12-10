@@ -245,6 +245,15 @@ spec:
           - name: envoy-internal
             namespace: network
         rules:
+          # The root serves the Swagger API docs; send people to the admin UI instead. Every other
+          # path stays on the proxy: opencode calls /v1 here and the UI calls the admin API here.
+          - matches:
+              - path: { type: Exact, value: / }
+            filters:
+              - type: RequestRedirect
+                requestRedirect:
+                  path: { type: ReplaceFullPath, replaceFullPath: /ui/ }
+                  statusCode: 302
           - backendRefs:
               - identifier: app
                 port: *port
