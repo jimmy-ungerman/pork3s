@@ -72,7 +72,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/tensorfold-qwen4 # Built by .github/workflows/tensorfold-image.yaml
-              tag: 9d5ad0d@sha256:f65d2165aeb8b6c3546ecacab96bba09997d455727b1af695694dcd68d34cf98
+              tag: 9d5ad0d-pe814fe5@sha256:b785ece8e2104b83e386f4a492d20fdfc9f61b0a2564c30d936f3e8528f8e7bf # Recipe 9d5ad0d plus .github/tensorfold/patches
             # Flags and TF_* settings are the defaults of the recipe's scripts/config.sh and start.sh
             # (github.com/MiaAI-Lab/Qwen4-35B-FP8-DGX-Spark), except where noted
             args:
