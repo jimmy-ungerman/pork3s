@@ -33,28 +33,35 @@ spec:
           password: { env: KRITIKA_AUTH_ADMIN_PASSWORD }
       review:
         model: chatgpt/~sol-latest
-        # One fallback per pass: Opus, not Sonnet, so code Sonnet wrote is not reviewed by Sonnet.
-        # The OpenRouter GPT fallback it replaces was out of credits.
-        fallback: anthropic/~opus-latest
+        # One fallback per pass, so size picks the pass. Every size starts on the ChatGPT plan,
+        # which costs nothing per token; the LiteLLM group is what runs when the plan is exhausted
+        # or errors, and it goes through LiteLLM's budget so the fallback cannot overspend. This
+        # default pass only catches a PR the size agents below miss.
+        fallback: litellm/kritika-large
         approve: true
         agents:
-          # Trial: the Spark reviews small pull requests in place of the default pass, so most
-          # Renovate bumps and small changes cost nothing. Larger ones stay on the ChatGPT plan.
-          # Fallback is LiteLLM's kritika-cloud group, not the ChatGPT plan: when the plan was at its
-          # usage limit, a Spark outage left these reviews nowhere to go. LiteLLM picks Opus, Sonnet
-          # or OpenRouter Qwen4 by what each has left of its budget.
-          - name: spark
-            model: spark/qwen4-35b-a3b
-            fallback: litellm/kritika-cloud
+          - name: small
+            model: chatgpt/~sol-latest
+            fallback: litellm/kritika-small
             when:
               - { name: small, expr: pr.lines <= 400 }
+          - name: medium
+            model: chatgpt/~sol-latest
+            fallback: litellm/kritika-medium
+            when:
+              - { name: medium, expr: pr.lines > 400 && pr.lines <= 1500 }
+          - name: large
+            model: chatgpt/~sol-latest
+            fallback: litellm/kritika-large
+            when:
+              - { name: large, expr: pr.lines > 1500 }
       confidence:
         # Trial: scored by the Spark rather than Claude, so a Sonnet-written change is not
-        # scored by Sonnet. Fallback is LiteLLM's kritika-cloud group, as for the Spark agent. The
-        # scorer's call is bounded by two minutes including the wait for a model slot, not by the
-        # spark provider's 15m timeout, so a slower scoring falls to the fallback.
+        # scored by Sonnet. Fallback is LiteLLM's kritika-small group (Spark, then cheap OpenRouter).
+        # The scorer's call is bounded by two minutes including the wait for a model slot, not by
+        # the spark provider's 15m timeout, so a slower scoring falls to the fallback.
         model: spark/qwen4-35b-a3b
-        fallback: litellm/kritika-cloud
+        fallback: litellm/kritika-small
       embedding:
         model: openrouter/voyageai/voyage-code-4
         dims: 1024
@@ -89,7 +96,7 @@ spec:
           # Self-hosted, so calls are free rather than unpriced (only the electricity is real)
           pricing:
             qwen4-35b-a3b: { input: 0, output: 0 }
-        # The same gateway and key as `spark`, for the paid kritika-cloud fallback. A provider of its
+        # The same gateway and key as `spark`, for the paid kritika-small, -medium and -large fallbacks. A provider of its
         # own gives the fallback its own slots: on `spark` it would share the 4 that protect the GPU,
         # and a burst of reviews during a Spark outage would wait on them until the steps time out.
         litellm:

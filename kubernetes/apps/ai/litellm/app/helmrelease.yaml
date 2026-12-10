@@ -155,59 +155,99 @@ spec:
                   # Thinking is already off here, and TensorFold rejects reasoning_effort alongside
                   # enable_thinking=false with a 400; opencode sends reasoning_effort=low by default
                   additional_drop_params: ["reasoning_effort"]
-              # kritika-cloud: kritika's fallback when the Spark is down. One model name, five tiers:
-              # the router takes the lowest `order` that is healthy and under its own 30-day budget,
-              # so reviews go to Opus until it has spent $8, then Sonnet until $6, then Qwen4 Max
-              # on OpenRouter until $4, then the Spark's own model there (cents per review) and
-              # GLM last, both uncapped. The tier caps leave about $2 of the $20 global budget
-              # (litellm_settings.max_budget) for those cheap tiers; the global budget is the hard
-              # ceiling on all cloud spend, whichever provider it goes to. A tier that errors also
-              # falls to the next. GLM is a different vendor on purpose, so one Anthropic or Qwen
-              # problem cannot take out every tier. Only the kritika key may call it.
-              - model_name: kritika-cloud
-                litellm_params: &kritikaClaude
+              # Kritika's fallbacks, one group per PR size. Kritika always tries the ChatGPT plan first
+              # and picks the group by pr.lines (small, medium, large); the group is what runs when
+              # the plan is exhausted or errors. Within a group the router takes the lowest `order`
+              # that is healthy and under its own 30-day budget, and a tier that errors falls to the
+              # next. Bigger PRs start on the stronger, costlier models; small ones start on the
+              # free Spark. Opus is only in `large`, so it is spent on the reviews that need it.
+              # Budgets are per group, and the global budget (litellm_settings.max_budget) is the
+              # ceiling on all cloud spend: 7 + 3 + 2 + 3 + 2 = $17, leaving about $3 of it for the
+              # cheap tiers. GLM is a different vendor on purpose, so one Anthropic or Qwen problem
+              # cannot take out every tier. Only the kritika key may call these groups, and the key's
+              # model list is set in LiteLLM, not git: add new group names to it.
+              - model_name: kritika-large
+                litellm_params: &kritikaOpus
                   model: anthropic/claude-opus-5-5
                   api_key: os.environ/ANTHROPIC_API_KEY
                   order: 1
-                  max_budget: 8
+                  max_budget: 7
                   budget_duration: 30d
                   # An agent review resends the whole conversation each step; caching the system
                   # prompt and the newest message makes every step read the last one's prefix
                   cache_control_injection_points:
                     - { location: message, role: system }
                     - { location: message, index: -1 }
-              - model_name: kritika-cloud
-                litellm_params:
-                  <<: *kritikaClaude
+              - model_name: kritika-large
+                litellm_params: &kritikaSonnet
+                  <<: *kritikaOpus
                   model: anthropic/claude-sonnet-5-5
                   order: 2
-                  max_budget: 6
-              - model_name: kritika-cloud
-                litellm_params:
+                  max_budget: 3
+              - model_name: kritika-large
+                litellm_params: &kritikaQwenMax
                   model: openrouter/qwen/qwen4-max
                   api_key: os.environ/OPENROUTER_API_KEY
                   order: 3
-                  max_budget: 4
+                  max_budget: 2
                   budget_duration: 30d
                   # LiteLLM has no price for this model; without one its spend counts as $0
                   input_cost_per_token: 0.000001425
                   output_cost_per_token: 0.000004275
-              - model_name: kritika-cloud
-                litellm_params:
-                  model: openrouter/qwen/qwen4-35b-a3b
-                  api_key: os.environ/OPENROUTER_API_KEY
+              - model_name: kritika-large
+                litellm_params: &kritikaSpark
+                  model: hosted_vllm/qwen4-35b-a3b
+                  api_base: http://tensorfold.ai.svc.cluster.local:8888/v1
+                  api_key: none
                   order: 4
-                  # LiteLLM has no price for this model; without one its spend counts as $0
-                  input_cost_per_token: 0.000000024
-                  output_cost_per_token: 0.000000144
-              - model_name: kritika-cloud
-                litellm_params:
+                  # Self-hosted, so free: an explicit zero is recorded as $0 spend instead of no cost
+                  input_cost_per_token: 0
+                  output_cost_per_token: 0
+                  # Thinking runs ~60 tok/s; ten minutes is long enough for a big review without
+                  # holding a fallback for the full 15 on a Spark that is hung
+                  timeout: 600
+              - model_name: kritika-large
+                litellm_params: &kritikaGlm
                   model: openrouter/z-ai/glm-5.3
                   api_key: os.environ/OPENROUTER_API_KEY
                   order: 5
                   # LiteLLM has no price for this model; without one its spend counts as $0
                   input_cost_per_token: 0.00000007
                   output_cost_per_token: 0.0000014
+              - model_name: kritika-medium
+                litellm_params:
+                  <<: *kritikaSonnet
+                  order: 1
+                  max_budget: 3
+              - model_name: kritika-medium
+                litellm_params:
+                  <<: *kritikaQwenMax
+                  order: 2
+                  max_budget: 2
+              - model_name: kritika-medium
+                litellm_params:
+                  <<: *kritikaSpark
+                  order: 3
+              - model_name: kritika-medium
+                litellm_params:
+                  <<: *kritikaGlm
+                  order: 4
+              - model_name: kritika-small
+                litellm_params:
+                  <<: *kritikaSpark
+                  order: 1
+              - model_name: kritika-small
+                litellm_params:
+                  model: openrouter/qwen/qwen4-35b-a3b
+                  api_key: os.environ/OPENROUTER_API_KEY
+                  order: 2
+                  # LiteLLM has no price for this model; without one its spend counts as $0
+                  input_cost_per_token: 0.000000024
+                  output_cost_per_token: 0.000000144
+              - model_name: kritika-small
+                litellm_params:
+                  <<: *kritikaGlm
+                  order: 3
             general_settings:
               master_key: os.environ/LITELLM_MASTER_KEY
               # Shared state for the two replicas: rate limits, budgets, router state, cache invalidation
@@ -245,13 +285,13 @@ spec:
               request_timeout: 180
               telemetry: false
               # cost_in_usage.py (below) puts the cost in non-streamed responses' usage, where
-              # kritika reads it, so its dashboard shows what each kritika-cloud tier really cost
+              # kritika reads it, so its dashboard shows what each kritika fallback tier really cost
               callbacks: ["prometheus", "cost_in_usage.handler"]
               # /metrics is cluster-internal; let the ServiceMonitor scrape it without the master key
               require_auth_for_metrics_endpoint: false
             router_settings:
               # Most model names have a single deployment, where a cooldown only keeps rejecting
-              # requests after the backend is healthy again. kritika-cloud's tiers move on by order
+              # requests after the backend is healthy again. the kritika-* groups move on by order
               # and budget, and on an error the retry goes to the next tier anyway
               disable_cooldowns: true
               num_retries: 2

@@ -11,7 +11,7 @@ spec:
         - alert: KritikaChatGPTFallbackSustained
           expr: |
             (
-              sum(increase(kritika_model_calls_total{model=~"openrouter/.*", role="review", outcome="ok"}[1h]))
+              sum(increase(kritika_model_calls_total{model=~"litellm/kritika-.*", role="review", outcome="ok"}[1h]))
               /
               sum(increase(kritika_model_calls_total{role="review", outcome="ok"}[1h]))
             ) > 0.25
@@ -22,8 +22,8 @@ spec:
             severity: warning
           annotations:
             summary: >-
-              Over 25% of Kritika review calls in the last hour were answered by OpenRouter, the paid fallback for
-              chatgpt/~sol-latest; check the kritika logs for "model call failed; trying the fallback" and
+              Over 25% of Kritika review calls in the last hour were answered by LiteLLM's kritika-small, -medium or
+              -large fallback groups, which take over when chatgpt/~sol-latest fails; check the kritika logs for "model call failed; trying the fallback" and
               subscription_sharing_usage_limit_exceeded
         - alert: KritikaClaudeFailing
           expr: |
@@ -46,5 +46,5 @@ spec:
           annotations:
             summary: >-
               Calls to the Spark (via LiteLLM, then TensorFold) are failing and none have succeeded in 30 minutes, so
-              small-PR reviews and confidence scoring are running on LiteLLM's paid kritika-cloud fallback; check the
+              confidence scoring is running on LiteLLM's kritika-small fallback; check the
               litellm and tensorfold pods in the ai namespace, and the kritika key's budget and parallel limit in LiteLLM
