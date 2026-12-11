@@ -55,22 +55,24 @@ spec:
             summary: >-
               psu-parlay cannot query SQLite (readiness is failing too); check the PVC and the pod logs
 
-        # The score job only runs Saturday 10 AM ET to the end of Sunday, every 5 minutes, so
-        # staleness is only judged on Saturday's games. The window is in UTC (Prometheus has no
-        # time zones): Saturday 16:00 UTC to Sunday 06:00 UTC covers kickoff to the last late
-        # game in both EDT and EST. 1200s is four missed runs. An ESPN failure fails the job and
-        # shows up here as a stale success.
+        # Picks only open on Saturday games, so staleness is only judged for them. The score
+        # job runs every 5 minutes from Saturday 10 AM ET through Sunday. The window is in UTC
+        # (Prometheus has no time zones): Saturday 16:00 UTC to Sunday 09:00 UTC. That starts
+        # after the first noon kickoffs and runs until about 4 AM ET, so a game that kicks off
+        # as late as 11:59 PM ET (West Coast, Hawaii) is still watched until it ends, in both
+        # EDT and EST. 1200s is four missed runs. An ESPN failure fails the job and shows up
+        # here as a stale success.
         - alert: PsuParlayScoresNotUpdating
           expr: >-
             (time() - psuparlay_job_last_success_timestamp_seconds{task="scores"} > 1200)
             and on()
-            ((day_of_week() == 6 and hour() >= 16) or (day_of_week() == 0 and hour() < 6))
+            ((day_of_week() == 6 and hour() >= 16) or (day_of_week() == 0 and hour() < 9))
           for: 10m
           labels:
             severity: warning
           annotations:
             summary: >-
-              psu-parlay has not updated scores in over 20 minutes on a game day; check ESPN and the pod logs
+              psu-parlay has not updated scores in over 20 minutes during Saturday's games; check ESPN and the pod logs
 
         # Seeding runs every 6 hours all year (it succeeds without calling ESPN in the
         # offseason), so 13 hours means two missed runs.
