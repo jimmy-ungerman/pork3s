@@ -82,10 +82,12 @@ spec:
         ports:
           http:
             port: 3001
+          metrics:
+            port: 9090
     serviceMonitor:
       app:
         endpoints:
-          - port: http
+          - port: metrics
             path: /metrics
     route:
       app:
