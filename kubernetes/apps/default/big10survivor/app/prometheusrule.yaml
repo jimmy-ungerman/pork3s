@@ -1,0 +1,27 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: big10survivor-rules
+spec:
+  groups:
+    - name: big10survivor.rules
+      rules:
+        - alert: Big10SurvivorJobFailing
+          expr: big10survivor_job_last_run_ok == 0
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              big10survivor background job {{ $labels.job }} (scores, picks or seeding) has been failing for 30 minutes; check the pod logs and ESPN
+
+        - alert: Big10SurvivorDatabaseDown
+          expr: big10survivor_database_up == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              big10survivor cannot query SQLite (readiness is failing too); check the PVC and the pod logs

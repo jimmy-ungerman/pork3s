@@ -37,6 +37,28 @@ spec:
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 3002
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /readyz
+                    port: 3002
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
             resources:
               requests:
                 cpu: 10m
@@ -71,6 +93,11 @@ spec:
         ports:
           http:
             port: 3002
+    serviceMonitor:
+      app:
+        endpoints:
+          - port: http
+            path: /metrics
     route:
       app:
         hostnames:
