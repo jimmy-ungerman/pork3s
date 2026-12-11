@@ -34,3 +34,51 @@ spec:
           annotations:
             summary: >-
               psu-parlay has no ODDS_API_KEY and is serving simulated spreads
+
+        # Credits only reset once a month, so there is no `for:` worth waiting out.
+        # `unless` keeps this quiet once the exhausted alert above is already firing.
+        - alert: PsuParlayOddsApiCreditsLow
+          expr: psuparlay_odds_api_credits_remaining < 50 unless psuparlay_odds_api_credits_exhausted == 1
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              The Odds API has {{ $value }} credits left this month; refreshes will start failing before they reset
+
+        - alert: PsuParlayDatabaseDown
+          expr: psuparlay_database_up == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              psu-parlay cannot query SQLite (readiness is failing too); check the PVC and the pod logs
+
+        # The score job only runs Saturday 10 AM ET to the end of Sunday, every 5 minutes, so
+        # staleness is only judged on Saturday's games. The window is in UTC (Prometheus has no
+        # time zones): Saturday 16:00 UTC to Sunday 06:00 UTC covers kickoff to the last late
+        # game in both EDT and EST. 1200s is four missed runs. An ESPN failure fails the job and
+        # shows up here as a stale success.
+        - alert: PsuParlayScoresNotUpdating
+          expr: >-
+            (time() - psuparlay_job_last_success_timestamp_seconds{task="scores"} > 1200)
+            and on()
+            ((day_of_week() == 6 and hour() >= 16) or (day_of_week() == 0 and hour() < 6))
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              psu-parlay has not updated scores in over 20 minutes on a game day; check ESPN and the pod logs
+
+        # Seeding runs every 6 hours all year (it succeeds without calling ESPN in the
+        # offseason), so 13 hours means two missed runs.
+        - alert: PsuParlayGamesNotUpdating
+          expr: time() - psuparlay_job_last_success_timestamp_seconds{task="seeding"} > 13 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              psu-parlay has not seeded games in over 13 hours; check ESPN and the pod logs
