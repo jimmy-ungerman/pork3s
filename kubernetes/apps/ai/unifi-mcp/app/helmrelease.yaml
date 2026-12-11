@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/sirkirby/unifi-network-mcp
-              tag: 0.56.0@sha256:cff426ec5e6c857ad64f29deb7b13415e04e7822beba40ca5f0731f88a0bc789
+              tag: 0.57.3@sha256:d559c3aecc4cfda7e8aa017427104cf9f45f72d9240a77c1952c3bba909bda7c
             env:
               TZ: America/Boise
               UNIFI_HOST: unifi.porkboi.io
