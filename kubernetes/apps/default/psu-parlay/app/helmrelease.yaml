@@ -95,3 +95,18 @@ spec:
           - name: envoy-external
             namespace: network
             sectionName: https
+        rules:
+          # /metrics is for the in-cluster scrape, which goes straight to the Service and never
+          # through this route. On the public hostname send it to the app's JSON 404 instead.
+          - matches:
+              - path: { type: PathPrefix, value: /metrics }
+            filters:
+              - type: URLRewrite
+                urlRewrite:
+                  path: { type: ReplaceFullPath, replaceFullPath: /api/nope }
+            backendRefs:
+              - identifier: app
+                port: 3001
+          - backendRefs:
+              - identifier: app
+                port: 3001
