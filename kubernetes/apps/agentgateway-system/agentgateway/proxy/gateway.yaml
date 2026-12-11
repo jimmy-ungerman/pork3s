@@ -48,8 +48,11 @@ spec:
       kind: Gateway
       name: agentgateway-proxy
   traffic:
+    phase: PreRouting
     apiKeyAuthentication:
       mode: Strict
+      secretRef:
+        name: agentgateway-api-keys
       secretRef:
         name: agentgateway-api-keys
 ---
