@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/agentgateway.dev/agentgatewaybackend_v1alpha1.json
+# The free Qwen model on the Spark, the same TensorFold endpoint LiteLLM's qwen4-35b-a3b uses.
+# Only free models live on this sandbox gateway, so no budget is needed yet.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: tensorfold
+spec:
+  ai:
+    provider:
+      openai:
+        # TensorFold serves one model; pinning it here means any model name a client sends works
+        model: qwen4-35b-a3b
+      host: tensorfold.ai.svc.cluster.local
+      port: 8888
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: tensorfold
+spec:
+  parentRefs:
+    - name: agentgateway-proxy
+      sectionName: http
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v1/chat/completions
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: tensorfold
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/agentgateway.dev/agentgatewaypolicy_v1alpha1.json
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayPolicy
+metadata:
+  name: tensorfold
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: tensorfold
+  traffic:
+    timeouts:
+      # Thinking runs ~60 tok/s, so a long answer can take minutes; matches LiteLLM's 900s
+      request: 15m
