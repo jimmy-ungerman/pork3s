@@ -13,6 +13,7 @@ spec:
       static:
         - nas.porkboi.io
         - jetkvm-aang.porkboi.io
+        - jetkvm-katara.porkboi.io
         - aang.porkboi.io
         - katara.porkboi.io
         - sokka.porkboi.io

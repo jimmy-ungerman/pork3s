@@ -53,6 +53,7 @@ spec:
   staticConfigs:
     - targets:
         - jetkvm-aang.porkboi.io
+        - jetkvm-katara.porkboi.io
   metricsPath: /metrics
   relabelings:
     - action: replace
