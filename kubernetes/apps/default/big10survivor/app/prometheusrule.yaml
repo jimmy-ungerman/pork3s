@@ -51,7 +51,8 @@ spec:
         # Seeding runs daily at 09:00 UTC (and once on boot), so 50 hours means two
         # missed runs (48h plus a margin).
         - alert: Big10SurvivorGamesNotUpdating
-          expr: time() - big10survivor_job_last_success_timestamp_seconds{task="seeding"} > 50 * 3600
+          expr: >-
+            time() - (big10survivor_job_last_success_timestamp_seconds{task="seeding"} or on(job, instance) big10survivor_process_start_time_seconds) > 50 * 3600
           for: 15m
           labels:
             severity: warning
