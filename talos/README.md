@@ -126,7 +126,7 @@ runs from RAM and a mounted ISO would be booted again after the install reboot. 
   boots from disk.
 - A disk without Talos on it. The ISO sets `talos.halt_if_installed`, so on a node that is still
   installed it halts instead of entering maintenance mode (seen on aang). To rebuild an installed
-  node, wipe the whole disk first (`talosctl reset --wipe-mode all`, not `reset-node`, which keeps
+  node, wipe the whole disk first (a plain `talosctl reset` (default wipe mode `all`), not `reset-node`, which keeps
   the boot partition), then run `boot-iso`. On timeout the task ejects the ISO so a power cycle
   boots from disk.
 - Tokens from `op://kube-secrets/jetkvm/JETKVM_<NODE>_TOKEN`. Create them as **Control** tokens,
