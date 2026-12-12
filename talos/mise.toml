@@ -28,6 +28,114 @@ curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progre
 mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$schematic"
 '''
 
+[tasks.boot-iso]
+description = "Boot a node into Talos maintenance mode from its JetKVM"
+extends = "node"
+usage = '''
+arg "<node>" help="Node with a JetKVM (jetkvm-<node>.porkboi.io)"
+arg "<version>" help="Talos version"
+flag "--no-power-cycle" help="Mount the ISO but leave the DC power alone"
+'''
+confirm = { message = "Mount the Talos ISO on {{ usage.node }} and power cycle it?", default = "no" }
+run = '''
+for tool in curl jq op perl ping talosctl; do
+    command -v "$tool" >/dev/null || mise run //:log fatal "Missing tool, nothing was changed" tool "$tool"
+done
+rpc() { mise run //talos:jetkvm-rpc "$usage_node" "$@"; }
+schematic="$(mise run //talos:schematic-id "$usage_node")"
+file="talos-${usage_version}-${schematic:0:8}.iso"
+# Download to JetKVM storage first; streaming the ~365 MB ISO from the internet is slow.
+# The ISO stays on the JetKVM after an eject, and the firmware rejects a name that exists, so reuse it.
+if ! rpc listStorageFiles | jq -e --arg f "$file" '.result.files[]? | select(.filename == $f)' >/dev/null; then
+    rpc startStorageDownload "$(jq -nc --arg u "https://factory.talos.dev/image/${schematic}/${usage_version}/metal-amd64.iso" --arg f "$file" '{url:$u,filename:$f}')" >/dev/null
+    deadline=$((SECONDS + 900))
+    while true; do
+        state="$(rpc getStorageDownloadState)"
+        status="$(jq -r '.result.status' <<<"$state")"
+        [[ "$status" == "done" && "$(jq -r '.result.filename' <<<"$state")" == "$file" ]] && break
+        if [[ "$status" == "failed" || "$status" == "cancelled" ]]; then
+            mise run //:log fatal "ISO download did not finish" node "$usage_node" status "$status" error "$(jq -r '.result.error // empty' <<<"$state")"
+        fi
+        if ((SECONDS > deadline)); then
+            mise run //:log fatal "Timed out waiting for the ISO download" node "$usage_node" state "$state"
+        fi
+        mise run //:log info "Waiting for the ISO download..." node "$usage_node" status "$status"
+        sleep 5
+    done
+fi
+rpc mountWithStorage "$(jq -nc --arg f "$file" '{filename:$f,mode:"CDROM"}')" >/dev/null
+if [[ "${usage_no_power_cycle:-}" == "true" ]]; then
+    mise run //:log info "ISO mounted, power cycle the node yourself to boot it" node "$usage_node"
+    exit 0
+fi
+# Cutting DC is a hard power off. Always try to bring the node back, even if interrupted.
+restore_power() {
+    trap - EXIT INT TERM
+    for _ in 1 2 3 4 5; do
+        rpc setDCPowerState '{"enabled":true}' >/dev/null 2>&1 && return
+        sleep 3
+    done
+    mise run //:log fatal "FAILED to restore DC power, turn it on from the JetKVM" node "$usage_node"
+}
+trap restore_power EXIT INT TERM
+# Shut a running node down cleanly first. A wiped or broken node, or one already in
+# maintenance mode, does not answer authenticated calls, so only then do we cut power hard.
+if perl -e 'alarm shift; exec @ARGV' 15 talosctl -n "$usage_node" version >/dev/null 2>&1; then
+    mise run //:log info "Shutting the node down cleanly" node "$usage_node"
+    talosctl -n "$usage_node" shutdown --force --timeout 5m
+    until ! ping -c1 -t2 "$usage_node" >/dev/null 2>&1; do sleep 2; done
+    sleep 15
+else
+    mise run //:log warn "Node does not answer, cutting DC power without a clean shutdown" node "$usage_node"
+fi
+rpc setDCPowerState '{"enabled":false}' >/dev/null
+sleep 10
+restore_power
+deadline=$((SECONDS + 600))
+until perl -e 'alarm shift; exec @ARGV' 15 talosctl -n "$usage_node" get disks --insecure >/dev/null 2>&1; do
+    if ((SECONDS > deadline)); then
+        # Leave no media behind, or the next restart boots the ISO again.
+        rpc unmountImage >/dev/null 2>&1 || true
+        mise run //:log fatal "Timed out waiting for maintenance mode. The ISO halts when Talos is already installed on the disk (wipe it first), or check the BIOS boots USB/CD before disk. The ISO is ejected; power cycle the node to boot from disk" node "$usage_node"
+    fi
+    mise run //:log info "Waiting for maintenance mode..." node "$usage_node"
+    sleep 10
+done
+# The live ISO runs from RAM, so eject now. Otherwise the reboot after the install boots the ISO again.
+rpc unmountImage >/dev/null
+mise run //:log info "Node is in maintenance mode and the ISO is ejected" node "$usage_node"
+'''
+
+[tasks.unmount-iso]
+description = "Unmount the virtual media from a node's JetKVM"
+extends = "node"
+usage = 'arg "<node>" help="Node with a JetKVM (jetkvm-<node>.porkboi.io)"'
+run = 'mise run //talos:jetkvm-rpc "$usage_node" unmountImage >/dev/null'
+
+# Control tokens live in one 1Password item, one field per JetKVM. The API is plain HTTP on the
+# trusted LAN, as in the JetKVM docs; the token only has the Control role.
+[tasks.jetkvm-rpc]
+hide = true
+usage = '''
+arg "<node>"
+arg "<method>"
+arg "[params]" default="{}"
+'''
+run = '''
+field="JETKVM_$(tr '[:lower:]' '[:upper:]' <<<"$usage_node")_TOKEN"
+token="$(op read "op://kube-secrets/jetkvm/${field}")"
+body="$(jq -nc --arg m "$usage_method" --argjson p "$usage_params" '{jsonrpc:"2.0",id:1,method:$m,params:$p}')"
+out="$(curl -sS --connect-timeout 5 --max-time 30 -w '\n%{http_code}' -X POST "http://jetkvm-${usage_node}.porkboi.io/api/rpc" -H "Authorization: Bearer ${token}" -d "$body")" ||
+    mise run //:log fatal "JetKVM request failed" node "$usage_node" method "$usage_method"
+code="${out##*$'\n'}"
+resp="${out%$'\n'*}"
+# Mutations answer with "result": null, so check for the key rather than a value.
+if [[ "$code" != "200" ]] || ! jq -se 'length == 1 and (.[0] | .jsonrpc == "2.0" and .id == 1 and has("result") and (has("error") | not))' >/dev/null 2>&1 <<<"$resp"; then
+    mise run //:log fatal "JetKVM call failed" node "$usage_node" method "$usage_method" http "$code" response "$resp"
+fi
+printf '%s\n' "$resp"
+'''
+
 [tasks.gen-talosconfig]
 description = "Write a talosconfig from the Talos secrets bundle"
 run = '''

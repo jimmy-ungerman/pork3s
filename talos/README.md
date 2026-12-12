@@ -106,11 +106,35 @@ mise run //talos:upgrade-k8s <version>       # upgrade Kubernetes across the clu
 mise run //talos:validate                    # validate every node's config with a generated secrets bundle
 mise run //talos:download-image <version>    # fetch a metal ISO from the Image Factory
 mise run //talos:download-image <version> iroh arm64   # fetch the DGX Spark ISO
+mise run //talos:boot-iso <node> <version>   # boot a node into maintenance mode from its JetKVM (aang, katara)
+mise run //talos:unmount-iso <node>          # unmount the JetKVM virtual media
 mise run //talos:gen-talosconfig             # write a talosconfig from the secrets bundle
 mise run //talos:reboot-node <node>          # power cycle a node
 mise run //talos:shutdown-node <node>        # shut a node down
 mise run //talos:reset-node <node>           # wipe STATE and EPHEMERAL on a node
 ```
+
+`boot-iso` uses the JetKVM HTTP API (firmware 0.5.12 or newer) at `jetkvm-<node>.porkboi.io`. It
+downloads the Image Factory ISO to the JetKVM (and reuses it on later runs), mounts it as a CD-ROM,
+power cycles the node and waits for maintenance mode. It then ejects the ISO, because the live image
+runs from RAM and a mounted ISO would be booted again after the install reboot. Requirements:
+
+- The JetKVM **DC Power Control** extension. A node that answers `talosctl` is shut down cleanly
+  first; otherwise (wiped, broken, or already in maintenance mode) DC power is cut hard. The BIOS
+  needs **After Power Failure = Power On** (#3431) or the node stays off when DC returns, and it
+  must boot USB/CD before disk. With no media mounted the virtual drive is skipped and the node
+  boots from disk.
+- A disk without Talos on it. The ISO sets `talos.halt_if_installed`, so on a node that is still
+  installed it halts instead of entering maintenance mode (seen on aang). To rebuild an installed
+  node, wipe the whole disk first (a plain `talosctl reset` (default wipe mode `all`), not `reset-node`, which keeps
+  the boot partition), then run `boot-iso`. On timeout the task ejects the ISO so a power cycle
+  boots from disk.
+- Tokens from `op://kube-secrets/jetkvm/JETKVM_<NODE>_TOKEN`. Create them as **Control** tokens,
+  never Admin (an Admin token is a root shell on the JetKVM).
+- The API is plain HTTP on the trusted LAN, as in the JetKVM docs. The Control token is only as
+  private as that network.
+
+`--no-power-cycle` mounts the ISO and returns, leaving the reboot to you. The task needs `curl`, `jq`, `op`, `perl`, `ping` and `talosctl`, and checks for them before it touches the node. sokka and iroh have no JetKVM and still use a USB stick.
 
 The tasks that change a node ask for confirmation. Pass `--yes` to `mise run` to skip the prompt in a
 script.

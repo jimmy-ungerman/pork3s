@@ -2,7 +2,8 @@
 
 This directory takes Talos nodes to a cluster that Flux manages. The nodes
 must be booted into Talos maintenance mode (for example from the ISO that
-`mise run //talos:download-image` fetches). One command runs the full process:
+`mise run //talos:download-image` fetches, or `mise run //talos:boot-iso <node> <version>` on nodes
+with a JetKVM). One command runs the full process:
 
 ```sh
 mise run //bootstrap:cluster
