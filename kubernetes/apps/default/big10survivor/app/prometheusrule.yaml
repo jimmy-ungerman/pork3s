@@ -38,7 +38,7 @@ spec:
         # (the live-score fetch is best-effort), so Big10SurvivorEspnFailing covers them.
         - alert: Big10SurvivorScoresNotUpdating
           expr: >-
-            (time() - big10survivor_job_last_success_timestamp_seconds{task="scores"} > 1200)
+            (time() - (big10survivor_job_last_success_timestamp_seconds{task="scores"} or on(job, instance) big10survivor_process_start_time_seconds) > 1200)
             and on()
             ((day_of_week() == 4 and hour() >= 15) or (day_of_week() == 5) or (day_of_week() == 6) or (day_of_week() == 0) or (day_of_week() == 1 and hour() < 9))
           for: 10m
