@@ -115,10 +115,20 @@ mise run //talos:reset-node <node>           # wipe STATE and EPHEMERAL on a nod
 ```
 
 `boot-iso` uses the JetKVM HTTP API (firmware 0.5.12 or newer) at `jetkvm-<node>.porkboi.io`. It
-downloads the Image Factory ISO to the JetKVM, mounts it as a CD-ROM, power cycles the node with
-`setDCPowerState` and waits for maintenance mode. The BIOS must boot USB/CD before disk. Tokens come
-from `op://kube-secrets/jetkvm/JETKVM_<NODE>_TOKEN`; create them as **Control** tokens, never Admin
-(an Admin token is a root shell on the JetKVM). sokka and iroh have no JetKVM and still use a USB stick.
+downloads the Image Factory ISO to the JetKVM (and reuses it on later runs), mounts it as a CD-ROM,
+power cycles the node and waits for maintenance mode. It then ejects the ISO, because the live image
+runs from RAM and a mounted ISO would be booted again after the install reboot. Requirements:
+
+- The JetKVM **DC Power Control** extension. The task cuts DC power, which is a hard power off, so
+  shut a live node down cleanly first. The BIOS needs **After Power Failure = Power On** (#3431) or
+  the node stays off when DC returns, and it must boot USB/CD before disk. With no media mounted the
+  virtual drive is skipped and the node boots from disk.
+- Tokens from `op://kube-secrets/jetkvm/JETKVM_<NODE>_TOKEN`. Create them as **Control** tokens,
+  never Admin (an Admin token is a root shell on the JetKVM).
+- The API is plain HTTP on the trusted LAN, as in the JetKVM docs. The Control token is only as
+  private as that network.
+
+`--no-power-cycle` only mounts the ISO. sokka and iroh have no JetKVM and still use a USB stick.
 
 The tasks that change a node ask for confirmation. Pass `--yes` to `mise run` to skip the prompt in a
 script.
