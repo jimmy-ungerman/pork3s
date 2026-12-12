@@ -26,7 +26,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/big10survivor
-              tag: 1.20.0@sha256:a558de05ec73f5625ed6aad78f760cfe4e9a68940dee1bbd58d8c57151d75436
+              tag: 1.21.0@sha256:e148c2c5b95a1f62fb131d9f8d4ecad0826aff1fa261a4337da6830b95af7d2b
             env:
               ENTRY_FEE: "25"
               # Traffic arrives via Cloudflare Tunnel and Envoy, whose pods are in the pod network.
