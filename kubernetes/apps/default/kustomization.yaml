@@ -8,6 +8,7 @@ components:
 
 resources:
   - ./namespace.yaml
+  - ./basepaypro/ks.yaml
   - ./bazarr/ks.yaml
   - ./big10survivor/ks.yaml
   - ./bookboss/ks.yaml

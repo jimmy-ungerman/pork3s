@@ -1,0 +1,116 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: basepaypro
+spec:
+  interval: 1h
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  values:
+    controllers:
+      basepaypro:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          # Idempotent: creates the database roles and applies migrations, and adds the demo organization
+          # only the first time. seed-employees replaces the whole roster, so it runs only when setup has
+          # just created the organization; seed-passwords leaves anyone who already has a password alone.
+          setup:
+            image: &image
+              repository: ghcr.io/jimmy-ungerman/basepaypro
+              tag: 0.1.0@sha256:4867a624cf315ce01e2b047ff53b6f14776a14144259ed47ee2b906b9934bf74
+            command: ["bash", "-euo", "pipefail", "-c"]
+            args:
+              - |
+                node_modules/.bin/tsx apps/api/src/setup-dev.ts | tee /tmp/setup.log
+                grep -q "already exists" /tmp/setup.log || node_modules/.bin/tsx apps/api/src/seed-employees.ts
+                node_modules/.bin/tsx apps/api/src/seed-passwords.ts
+            env:
+              APP_URL: https://basepaypro.porkboi.io
+              SUPERUSER_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: basepaypro-postgres-superuser
+                    key: password
+              # Kubernetes expands $(SUPERUSER_PASSWORD) because it is defined above this line.
+              ADMIN_DATABASE_URL: postgres://postgres:$(SUPERUSER_PASSWORD)@basepaypro-postgres-rw.default.svc.cluster.local:5432/basepaypro
+            envFrom:
+              - secretRef:
+                  name: basepaypro-setup-secret
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        containers:
+          app:
+            image: *image
+            env:
+              APP_URL: https://basepaypro.porkboi.io
+            envFrom:
+              - secretRef:
+                  name: "{{ .Release.Name }}-secret"
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8787
+                  initialDelaySeconds: 10
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8787
+                  periodSeconds: 10
+                  timeoutSeconds: 2
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 25m
+              limits:
+                memory: 512Mi
+            securityContext: *securityContext
+    defaultPodOptions:
+      # The image is a private GHCR package.
+      imagePullSecrets:
+        - name: basepaypro-ghcr
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+    persistence:
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    service:
+      app:
+        ports:
+          http:
+            port: 8787
+    route:
+      app:
+        hostnames:
+          - "basepaypro.porkboi.io"
+        parentRefs:
+          - name: envoy-external
+            namespace: network
+            sectionName: https

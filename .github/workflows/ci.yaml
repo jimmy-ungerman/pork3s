@@ -51,13 +51,14 @@ jobs:
         id: extract
         env:
           MISE_GITHUB_TOKEN: ${{ github.token }}
-        # TensorFold is arm64 only (it runs on iroh); the pull job runs on an amd64 node and cannot pull it
+        # TensorFold is arm64 only (it runs on iroh); the pull job runs on an amd64 node and cannot pull it.
+        # basepaypro is a private package that only its pull secret can read; the node pulls anonymously.
         run: |
           set -o pipefail
           {
             echo 'images<<EOF'
             mise exec "aqua:home-operations/flate@${FLATE_VERSION}" -- flate diff images -o json |
-              jq -c 'map(select(startswith("ghcr.io/jimmy-ungerman/tensorfold-") | not))'
+              jq -c 'map(select(startswith("ghcr.io/jimmy-ungerman/tensorfold-") or startswith("ghcr.io/jimmy-ungerman/basepaypro:") | not))'
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
 
