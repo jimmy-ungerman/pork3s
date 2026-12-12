@@ -124,6 +124,11 @@ runs from RAM and a mounted ISO would be booted again after the install reboot. 
   needs **After Power Failure = Power On** (#3431) or the node stays off when DC returns, and it
   must boot USB/CD before disk. With no media mounted the virtual drive is skipped and the node
   boots from disk.
+- A disk without Talos on it. The ISO sets `talos.halt_if_installed`, so on a node that is still
+  installed it halts instead of entering maintenance mode (seen on aang). To rebuild an installed
+  node, wipe the whole disk first (`talosctl reset --wipe-mode all`, not `reset-node`, which keeps
+  the boot partition), then run `boot-iso`. On timeout the task ejects the ISO so a power cycle
+  boots from disk.
 - Tokens from `op://kube-secrets/jetkvm/JETKVM_<NODE>_TOKEN`. Create them as **Control** tokens,
   never Admin (an Admin token is a root shell on the JetKVM).
 - The API is plain HTTP on the trusted LAN, as in the JetKVM docs. The Control token is only as

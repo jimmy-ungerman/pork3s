@@ -89,7 +89,9 @@ fi
 deadline=$((SECONDS + 600))
 until perl -e 'alarm shift; exec @ARGV' 15 talosctl -n "$usage_node" get disks --insecure >/dev/null 2>&1; do
     if ((SECONDS > deadline)); then
-        mise run //:log fatal "Timed out waiting for maintenance mode. Check the JetKVM console and that the BIOS boots USB/CD before disk" node "$usage_node"
+        # Leave no media behind, or the next restart boots the ISO again.
+        rpc unmountImage >/dev/null 2>&1 || true
+        mise run //:log fatal "Timed out waiting for maintenance mode. The ISO halts when Talos is already installed on the disk (wipe it first), or check the BIOS boots USB/CD before disk. The ISO is ejected; power cycle the node to boot from disk" node "$usage_node"
     fi
     mise run //:log info "Waiting for maintenance mode..." node "$usage_node"
     sleep 10
