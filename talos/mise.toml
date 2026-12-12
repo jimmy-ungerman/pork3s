@@ -36,7 +36,7 @@ arg "<node>" help="Node with a JetKVM (jetkvm-<node>.porkboi.io)"
 arg "<version>" help="Talos version"
 flag "--no-power-cycle" help="Mount the ISO but leave the DC power alone"
 '''
-confirm = { message = "Mount the Talos ISO on {{ usage.node }} and hard power cycle it?", default = "no" }
+confirm = { message = "Mount the Talos ISO on {{ usage.node }} and power cycle it?", default = "no" }
 run = '''
 rpc() { mise run //talos:jetkvm-rpc "$usage_node" "$@"; }
 schematic="$(mise run //talos:schematic-id "$usage_node")"
@@ -72,6 +72,16 @@ if [[ "${usage_no_power_cycle:-}" != "true" ]]; then
         mise run //:log error "FAILED to restore DC power, turn it on from the JetKVM" node "$usage_node"
     }
     trap restore_power EXIT INT TERM
+    # Shut a running node down cleanly first. A wiped or broken node, or one already in
+    # maintenance mode, does not answer authenticated calls, so only then do we cut power hard.
+    if perl -e 'alarm shift; exec @ARGV' 15 talosctl -n "$usage_node" version >/dev/null 2>&1; then
+        mise run //:log info "Shutting the node down cleanly" node "$usage_node"
+        talosctl -n "$usage_node" shutdown --force --timeout 5m
+        until ! ping -c1 -t2 "$usage_node" >/dev/null 2>&1; do sleep 2; done
+        sleep 15
+    else
+        mise run //:log warn "Node does not answer, cutting DC power without a clean shutdown" node "$usage_node"
+    fi
     rpc setDCPowerState '{"enabled":false}' >/dev/null
     sleep 10
     restore_power
