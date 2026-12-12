@@ -96,7 +96,7 @@ spec:
               > 0.1
             )
             and
-            sum(rate(big10survivor_http_requests_total[5m])) * 300 > 10
+            sum(increase(big10survivor_http_requests_total[5m])) >= 10
           for: 10m
           labels:
             severity: warning
