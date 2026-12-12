@@ -33,13 +33,14 @@ spec:
                 node_modules/.bin/tsx apps/api/src/seed-passwords.ts
             env:
               APP_URL: https://basepaypro.porkboi.io
-              SUPERUSER_PASSWORD:
+              # The password stays out of the URL: Kubernetes only expands $(VAR) for variables listed
+              # earlier, and app-template sorts env alphabetically. node-postgres reads PGPASSWORD instead.
+              PGPASSWORD:
                 valueFrom:
                   secretKeyRef:
                     name: basepaypro-postgres-superuser
                     key: password
-              # Kubernetes expands $(SUPERUSER_PASSWORD) because it is defined above this line.
-              ADMIN_DATABASE_URL: postgres://postgres:$(SUPERUSER_PASSWORD)@basepaypro-postgres-rw.default.svc.cluster.local:5432/basepaypro
+              ADMIN_DATABASE_URL: postgres://postgres@basepaypro-postgres-rw.default.svc.cluster.local:5432/basepaypro
             envFrom:
               - secretRef:
                   name: basepaypro-setup-secret
