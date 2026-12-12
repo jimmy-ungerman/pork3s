@@ -23,6 +23,9 @@ for n in $nodes; do
         fi
         mise run //:log fatal "Failed to apply Talos configuration" stage "$MISE_TASK_NAME" node "$n" output "$op"
     fi
+    # Unmount the ISO before the node reboots into the installed system, or it boots the ISO again.
+    # Nodes without a JetKVM have no token, so this is best effort.
+    mise run //talos:unmount-iso "$n" >/dev/null 2>&1 || true
 done
 '''
 

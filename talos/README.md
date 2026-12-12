@@ -106,11 +106,19 @@ mise run //talos:upgrade-k8s <version>       # upgrade Kubernetes across the clu
 mise run //talos:validate                    # validate every node's config with a generated secrets bundle
 mise run //talos:download-image <version>    # fetch a metal ISO from the Image Factory
 mise run //talos:download-image <version> iroh arm64   # fetch the DGX Spark ISO
+mise run //talos:boot-iso <node> <version>   # boot a node into maintenance mode from its JetKVM (aang, katara)
+mise run //talos:unmount-iso <node>          # unmount the JetKVM virtual media
 mise run //talos:gen-talosconfig             # write a talosconfig from the secrets bundle
 mise run //talos:reboot-node <node>          # power cycle a node
 mise run //talos:shutdown-node <node>        # shut a node down
 mise run //talos:reset-node <node>           # wipe STATE and EPHEMERAL on a node
 ```
+
+`boot-iso` uses the JetKVM HTTP API (firmware 0.5.12 or newer) at `jetkvm-<node>.porkboi.io`. It
+downloads the Image Factory ISO to the JetKVM, mounts it as a CD-ROM, power cycles the node with
+`setDCPowerState` and waits for maintenance mode. The BIOS must boot USB/CD before disk. Tokens come
+from `op://kube-secrets/jetkvm/JETKVM_<NODE>_TOKEN`; create them as **Control** tokens, never Admin
+(an Admin token is a root shell on the JetKVM). sokka and iroh have no JetKVM and still use a USB stick.
 
 The tasks that change a node ask for confirmation. Pass `--yes` to `mise run` to skip the prompt in a
 script.

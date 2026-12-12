@@ -28,6 +28,65 @@ curl -fL --remove-on-error --retry 5 --retry-delay 5 --retry-all-errors --progre
 mise run //:log info "Downloaded Talos" version "$usage_version" schematic "$schematic"
 '''
 
+[tasks.boot-iso]
+description = "Boot a node into Talos maintenance mode from its JetKVM"
+extends = "node"
+usage = '''
+arg "<node>" help="Node with a JetKVM (jetkvm-<node>.porkboi.io)"
+arg "<version>" help="Talos version"
+flag "--no-power-cycle" help="Mount the ISO but leave the DC power alone"
+'''
+confirm = { message = "Mount the Talos ISO on {{ usage.node }} and power cycle it?", default = "no" }
+run = '''
+schematic="$(mise run //talos:schematic-id "$usage_node")"
+file="talos-${usage_version}-${schematic:0:8}.iso"
+# Download to JetKVM storage first; streaming the ~365 MB ISO from the internet is slow.
+mise run //talos:jetkvm-rpc "$usage_node" startStorageDownload \
+    "{\"url\":\"https://factory.talos.dev/image/${schematic}/${usage_version}/metal-amd64.iso\",\"filename\":\"${file}\"}" >/dev/null
+# Status reads idle before the download starts too, so also wait for the file to appear.
+until [[ "$(mise run //talos:jetkvm-rpc "$usage_node" getStorageDownloadState | jq -r '.result.status')" == "idle" ]] &&
+    mise run //talos:jetkvm-rpc "$usage_node" listStorageFiles | jq -e --arg f "$file" '[.result.files[]? | tostring] | any(contains($f))' >/dev/null; do
+    mise run //:log info "Waiting for the ISO download..." node "$usage_node"
+    sleep 5
+done
+mise run //talos:jetkvm-rpc "$usage_node" mountWithStorage "{\"filename\":\"${file}\",\"mode\":\"CDROM\"}" >/dev/null
+if [[ "${usage_no_power_cycle:-}" != "true" ]]; then
+    mise run //talos:jetkvm-rpc "$usage_node" setDCPowerState '{"enabled":false}' >/dev/null
+    sleep 10
+    mise run //talos:jetkvm-rpc "$usage_node" setDCPowerState '{"enabled":true}' >/dev/null
+fi
+until talosctl -n "$usage_node" get disks --insecure >/dev/null 2>&1; do
+    mise run //:log info "Waiting for maintenance mode..." node "$usage_node"
+    sleep 10
+done
+mise run //:log info "Node is in maintenance mode" node "$usage_node"
+'''
+
+[tasks.unmount-iso]
+description = "Unmount the virtual media from a node's JetKVM"
+extends = "node"
+usage = 'arg "<node>" help="Node with a JetKVM (jetkvm-<node>.porkboi.io)"'
+run = 'mise run //talos:jetkvm-rpc "$usage_node" unmountImage >/dev/null'
+
+# Control tokens live in one 1Password item, one field per JetKVM.
+[tasks.jetkvm-rpc]
+hide = true
+usage = '''
+arg "<node>"
+arg "<method>"
+arg "[params]" default="{}"
+'''
+run = '''
+field="JETKVM_$(tr '[:lower:]' '[:upper:]' <<<"$usage_node")_TOKEN"
+token="$(op read "op://kube-secrets/jetkvm/${field}")"
+body="$(jq -nc --arg m "$usage_method" --argjson p "$usage_params" '{jsonrpc:"2.0",id:1,method:$m,params:$p}')"
+resp="$(curl -fsS -X POST "http://jetkvm-${usage_node}.porkboi.io/api/rpc" -H "Authorization: Bearer ${token}" -d "$body")"
+if jq -e '.error' >/dev/null <<<"$resp"; then
+    mise run //:log fatal "JetKVM call failed" node "$usage_node" method "$usage_method" response "$resp"
+fi
+printf '%s\n' "$resp"
+'''
+
 [tasks.gen-talosconfig]
 description = "Write a talosconfig from the Talos secrets bundle"
 run = '''
