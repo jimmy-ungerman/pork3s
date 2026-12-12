@@ -77,7 +77,7 @@ spec:
             and
             sum(increase(big10survivor_espn_requests_total[15m])) >= 2
             and on()
-            ((day_of_week() == 4 and hour() >= 15) or (day_of_week() == 5) or (day_of_week() == 6) or (day_of_week() == 0) or (day_of_week() == 1 and hour() < 9))
+            ((day_of_week() == 4 and hour() >= 15) or (day_of_week() == 5) or (day_of_week() == 6) or (day_of_week() == 0) or (day_of_week() == 1) or (day_of_week() == 2 and hour() < 9))
           for: 20m
           labels:
             severity: warning
