@@ -38,6 +38,9 @@ flag "--no-power-cycle" help="Mount the ISO but leave the DC power alone"
 '''
 confirm = { message = "Mount the Talos ISO on {{ usage.node }} and power cycle it?", default = "no" }
 run = '''
+for tool in curl jq op perl ping talosctl; do
+    command -v "$tool" >/dev/null || mise run //:log fatal "Missing tool, nothing was changed" tool "$tool"
+done
 rpc() { mise run //talos:jetkvm-rpc "$usage_node" "$@"; }
 schematic="$(mise run //talos:schematic-id "$usage_node")"
 file="talos-${usage_version}-${schematic:0:8}.iso"
@@ -61,31 +64,33 @@ if ! rpc listStorageFiles | jq -e --arg f "$file" '.result.files[]? | select(.fi
     done
 fi
 rpc mountWithStorage "$(jq -nc --arg f "$file" '{filename:$f,mode:"CDROM"}')" >/dev/null
-if [[ "${usage_no_power_cycle:-}" != "true" ]]; then
-    # Cutting DC is a hard power off. Always try to bring the node back, even if interrupted.
-    restore_power() {
-        trap - EXIT INT TERM
-        for _ in 1 2 3 4 5; do
-            rpc setDCPowerState '{"enabled":true}' >/dev/null 2>&1 && return
-            sleep 3
-        done
-        mise run //:log error "FAILED to restore DC power, turn it on from the JetKVM" node "$usage_node"
-    }
-    trap restore_power EXIT INT TERM
-    # Shut a running node down cleanly first. A wiped or broken node, or one already in
-    # maintenance mode, does not answer authenticated calls, so only then do we cut power hard.
-    if perl -e 'alarm shift; exec @ARGV' 15 talosctl -n "$usage_node" version >/dev/null 2>&1; then
-        mise run //:log info "Shutting the node down cleanly" node "$usage_node"
-        talosctl -n "$usage_node" shutdown --force --timeout 5m
-        until ! ping -c1 -t2 "$usage_node" >/dev/null 2>&1; do sleep 2; done
-        sleep 15
-    else
-        mise run //:log warn "Node does not answer, cutting DC power without a clean shutdown" node "$usage_node"
-    fi
-    rpc setDCPowerState '{"enabled":false}' >/dev/null
-    sleep 10
-    restore_power
+if [[ "${usage_no_power_cycle:-}" == "true" ]]; then
+    mise run //:log info "ISO mounted, power cycle the node yourself to boot it" node "$usage_node"
+    exit 0
 fi
+# Cutting DC is a hard power off. Always try to bring the node back, even if interrupted.
+restore_power() {
+    trap - EXIT INT TERM
+    for _ in 1 2 3 4 5; do
+        rpc setDCPowerState '{"enabled":true}' >/dev/null 2>&1 && return
+        sleep 3
+    done
+    mise run //:log fatal "FAILED to restore DC power, turn it on from the JetKVM" node "$usage_node"
+}
+trap restore_power EXIT INT TERM
+# Shut a running node down cleanly first. A wiped or broken node, or one already in
+# maintenance mode, does not answer authenticated calls, so only then do we cut power hard.
+if perl -e 'alarm shift; exec @ARGV' 15 talosctl -n "$usage_node" version >/dev/null 2>&1; then
+    mise run //:log info "Shutting the node down cleanly" node "$usage_node"
+    talosctl -n "$usage_node" shutdown --force --timeout 5m
+    until ! ping -c1 -t2 "$usage_node" >/dev/null 2>&1; do sleep 2; done
+    sleep 15
+else
+    mise run //:log warn "Node does not answer, cutting DC power without a clean shutdown" node "$usage_node"
+fi
+rpc setDCPowerState '{"enabled":false}' >/dev/null
+sleep 10
+restore_power
 deadline=$((SECONDS + 600))
 until perl -e 'alarm shift; exec @ARGV' 15 talosctl -n "$usage_node" get disks --insecure >/dev/null 2>&1; do
     if ((SECONDS > deadline)); then
@@ -120,11 +125,13 @@ run = '''
 field="JETKVM_$(tr '[:lower:]' '[:upper:]' <<<"$usage_node")_TOKEN"
 token="$(op read "op://kube-secrets/jetkvm/${field}")"
 body="$(jq -nc --arg m "$usage_method" --argjson p "$usage_params" '{jsonrpc:"2.0",id:1,method:$m,params:$p}')"
-resp="$(curl -sS --connect-timeout 5 --max-time 30 -X POST "http://jetkvm-${usage_node}.porkboi.io/api/rpc" -H "Authorization: Bearer ${token}" -d "$body")" ||
+out="$(curl -sS --connect-timeout 5 --max-time 30 -w '\n%{http_code}' -X POST "http://jetkvm-${usage_node}.porkboi.io/api/rpc" -H "Authorization: Bearer ${token}" -d "$body")" ||
     mise run //:log fatal "JetKVM request failed" node "$usage_node" method "$usage_method"
+code="${out##*$'\n'}"
+resp="${out%$'\n'*}"
 # Mutations answer with "result": null, so check for the key rather than a value.
-if ! jq -e '.jsonrpc == "2.0" and .id == 1 and has("result") and (has("error") | not)' >/dev/null 2>&1 <<<"$resp"; then
-    mise run //:log fatal "JetKVM call failed" node "$usage_node" method "$usage_method" response "$resp"
+if [[ "$code" != "200" ]] || ! jq -se 'length == 1 and (.[0] | .jsonrpc == "2.0" and .id == 1 and has("result") and (has("error") | not))' >/dev/null 2>&1 <<<"$resp"; then
+    mise run //:log fatal "JetKVM call failed" node "$usage_node" method "$usage_method" http "$code" response "$resp"
 fi
 printf '%s\n' "$resp"
 '''

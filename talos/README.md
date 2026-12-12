@@ -134,7 +134,7 @@ runs from RAM and a mounted ISO would be booted again after the install reboot. 
 - The API is plain HTTP on the trusted LAN, as in the JetKVM docs. The Control token is only as
   private as that network.
 
-`--no-power-cycle` only mounts the ISO. sokka and iroh have no JetKVM and still use a USB stick.
+`--no-power-cycle` mounts the ISO and returns, leaving the reboot to you. The task needs `curl`, `jq`, `op`, `perl`, `ping` and `talosctl`, and checks for them before it touches the node. sokka and iroh have no JetKVM and still use a USB stick.
 
 The tasks that change a node ask for confirmation. Pass `--yes` to `mise run` to skip the prompt in a
 script.
