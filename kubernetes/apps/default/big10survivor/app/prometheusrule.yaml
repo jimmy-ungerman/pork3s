@@ -9,14 +9,14 @@ spec:
     - name: big10survivor.rules
       rules:
         - alert: Big10SurvivorJobFailing
-          # The app's own `job` label is renamed exported_job because the scrape target already has a `job`.
+          # The app emits `task`, not `job`: Prometheus stamps its own `job` label on scraped series.
           expr: big10survivor_job_last_run_ok == 0
           for: 30m
           labels:
             severity: warning
           annotations:
             summary: >-
-              big10survivor background job {{ $labels.exported_job }} (scores, picks or seeding) has been failing for 30 minutes; check the pod logs and ESPN
+              big10survivor background job {{ $labels.task }} (scores, picks or seeding) has been failing for 30 minutes; check the pod logs and ESPN
 
         - alert: Big10SurvivorDatabaseDown
           expr: big10survivor_database_up == 0
