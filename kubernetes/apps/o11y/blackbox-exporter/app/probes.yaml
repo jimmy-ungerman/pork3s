@@ -17,6 +17,7 @@ spec:
         - aang.porkboi.io
         - katara.porkboi.io
         - sokka.porkboi.io
+        - iroh.porkboi.io
         - slzb-mr5u.porkboi.io
   metricRelabelings:
     - targetLabel: service
