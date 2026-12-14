@@ -155,6 +155,12 @@ spec:
             dashboards: grafana
       prometheusRule:
         enabled: true
+        # KritikaModelFallback (0.0.134) replaces the manual KritikaChatGPTFallbackSustained rule:
+        # the same 25% share and 30-minute hold, per account and role, on the route="fallback"
+        # label. The chart's floor of 5 fallback calls an hour (modelFallbackMinCalls) stands in
+        # for the old minimum of 20 review calls.
+        modelFallbackRatio: 0.25
+        modelFallbackFor: 30m
       serviceMonitor:
         enabled: true
     networkPolicy:

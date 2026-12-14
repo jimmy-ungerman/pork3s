@@ -8,23 +8,6 @@ spec:
   groups:
     - name: kritika-chatgpt.rules
       rules:
-        - alert: KritikaChatGPTFallbackSustained
-          expr: |
-            (
-              sum(increase(kritika_model_calls_total{model=~"litellm/kritika-.*", role="review", outcome="ok"}[1h]))
-              /
-              sum(increase(kritika_model_calls_total{role="review", outcome="ok"}[1h]))
-            ) > 0.25
-            and
-            sum(increase(kritika_model_calls_total{role="review", outcome="ok"}[1h])) >= 20
-          for: 30m
-          labels:
-            severity: warning
-          annotations:
-            summary: >-
-              Over 25% of Kritika review calls in the last hour were answered by LiteLLM's kritika-small, -medium or
-              -large fallback groups, which take over when chatgpt/~sol-latest fails; check the kritika logs for "model call failed; trying the fallback" and
-              subscription_sharing_usage_limit_exceeded
         - alert: KritikaClaudeFailing
           expr: |
             sum(increase(kritika_model_calls_total{model=~"anthropic/.*", outcome="error"}[30m])) > 0
