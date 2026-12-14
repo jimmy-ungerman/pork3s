@@ -26,3 +26,82 @@ spec:
           annotations:
             summary: >-
               big10survivor cannot query SQLite (readiness is failing too); check the PVC and the pod logs
+
+        # The scores job runs every 5 minutes all year and records success even on days
+        # with no games (it only polls ESPN when a game can be changing), so a stale
+        # success at any time means the job loop itself is broken; no calendar gate, or
+        # a loop that dies Monday afternoon would stay silent through Monday night. 1200s
+        # is four missed runs. The process start time stands in until the first success,
+        # so a pod that never finishes a run still alerts. ESPN outages do NOT fail this
+        # job (the live-score fetch is best-effort), so Big10SurvivorEspnFailing covers them.
+        - alert: Big10SurvivorScoresNotUpdating
+          expr: >-
+            time() - (big10survivor_job_last_success_timestamp_seconds{task="scores"} or on(job, instance) big10survivor_process_start_time_seconds) > 1200
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              big10survivor's scores job has not completed a successful run in over 20 minutes; check the pod logs
+
+        # Seeding runs daily at 09:00 UTC (and once on boot), so 50 hours means two
+        # missed runs (48h plus a margin). The process start time stands in until the
+        # first success so a pod that never seeds still alerts; a crash loop keeps
+        # resetting it, but that is what Big10SurvivorJobFailing and the pod restart
+        # alerts are for.
+        - alert: Big10SurvivorGamesNotUpdating
+          expr: >-
+            time() - (big10survivor_job_last_success_timestamp_seconds{task="seeding"} or on(job, instance) big10survivor_process_start_time_seconds) > 50 * 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              big10survivor has not seeded games in over 50 hours; check ESPN and the pod logs
+
+        # A dead ESPN does not fail the scores job, so scores just freeze and picks stop
+        # resolving; this is the only alert that sees it. More than half of ESPN requests
+        # failing over 15m, with at least 2 requests (counts are per attempt, so two
+        # failed polls already clear it), inside its own UTC window: Thursday 15:00 UTC
+        # through Tuesday 09:00 UTC. That is a day wider than a Monday-morning cutoff so
+        # Monday-night games and their overnight finish stay covered.
+        # 20m rather than 15m so the daily 09:00 UTC seed burst alone (it stays in the 15m
+        # range for 15m, and a failed seed already trips JobFailing) cannot fire it.
+        - alert: Big10SurvivorEspnFailing
+          expr: >-
+            (
+              sum(rate(big10survivor_espn_requests_total{outcome="error"}[15m]))
+                /
+              sum(rate(big10survivor_espn_requests_total[15m]))
+              > 0.5
+            )
+            and
+            sum(increase(big10survivor_espn_requests_total[15m])) >= 2
+            and on()
+            ((day_of_week() == 4 and hour() >= 15) or (day_of_week() == 5) or (day_of_week() == 6) or (day_of_week() == 0) or (day_of_week() == 1) or (day_of_week() == 2 and hour() < 9))
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              More than half of big10survivor's ESPN requests are failing ({{ $value | humanizePercentage }}), so scores will not update; check ESPN and the pod logs
+
+        # 5xx share of requests, with a volume floor so an idle app cannot alert on one
+        # failed request: at least 10 requests in the 5m window. During game windows
+        # client polling easily clears the floor; quiet days cannot false-page.
+        - alert: Big10SurvivorHighErrorRate
+          expr: >-
+            (
+              sum(rate(big10survivor_http_requests_total{status=~"5.."}[5m]))
+                /
+              sum(rate(big10survivor_http_requests_total[5m]))
+              > 0.1
+            )
+            and
+            sum(increase(big10survivor_http_requests_total[5m])) >= 10
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              big10survivor is returning 5xx for {{ $value | humanizePercentage }} of requests; check the pod logs
