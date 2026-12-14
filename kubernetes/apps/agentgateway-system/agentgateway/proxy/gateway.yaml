@@ -53,8 +53,6 @@ spec:
       mode: Strict
       secretRef:
         name: agentgateway-api-keys
-      secretRef:
-        name: agentgateway-api-keys
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
 # Reachable from the LAN at agentgateway.porkboi.io, the same way litellm.porkboi.io is

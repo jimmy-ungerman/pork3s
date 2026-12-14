@@ -46,5 +46,8 @@ spec:
       name: tensorfold
   traffic:
     timeouts:
-      # Thinking runs ~60 tok/s, so a long answer can take minutes; matches LiteLLM's 900s
+      # Thinking runs ~60 tok/s, so a long answer can take minutes. `request` bounds the time to the
+      # response headers, which for a non-streamed call is the whole answer (LiteLLM's 900s); a
+      # streamed answer sends headers at once, so `responseIdle` cuts off a stalled stream instead
       request: 15m
+      responseIdle: 5m
