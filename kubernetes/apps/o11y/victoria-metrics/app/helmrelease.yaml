@@ -41,8 +41,6 @@ spec:
     prometheus-node-exporter:
       enabled: true
       extraArgs:
-        # iroh's thermal_zone sysfs returns EIO, which fails the whole scrape
-        - --no-collector.thermal_zone
         # iroh's mlx5 devices make the sysfs infiniband read hang intermittently; hung handlers
         # pile up to the 40-request limit and the whole node target goes TargetDown
         - --no-collector.infiniband
