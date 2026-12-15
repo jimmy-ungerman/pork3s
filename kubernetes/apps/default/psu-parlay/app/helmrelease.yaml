@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/jimmy-ungerman/psu-parlay
-              tag: 3.22.1@sha256:3aac9c08b76368dda5b14c254773b26c207dbbe7649417cb96eac5a71e7848ce
+              tag: 3.22.3@sha256:3c519aae551bd34e029c65aa39f7acaa1f43fb03bc7b6614693826c05b552e71
             envFrom:
               - secretRef:
                   name: "{{ .Release.Name }}-secret"
