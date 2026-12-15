@@ -92,9 +92,3 @@ spec:
 
     prometheusRule:
       enabled: true
-      rules:
-        # Replaced by two-window rules in prometheusrule.yaml: the bundled ones page on a single blip
-        recallDegraded:
-          enabled: false
-        embedErrors:
-          enabled: false
