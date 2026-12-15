@@ -21,7 +21,12 @@ spec:
           expr: |
             sum(increase(memini_recall_degraded_total[10m])) > 0
             and
-            sum(increase(memini_recall_degraded_total[10m] offset 10m)) > 0
+        # A lone fallback self-heals to keyword search, so require degradation in two adjacent windows
+        - alert: MeminiRecallDegraded
+          expr: |
+            sum(increase(memini_recall_degraded_total[10m])) > 0
+            and
+            sum(increase(memini_recall_degraded_total[20m] offset 10m)) > 0
           labels:
             severity: warning
           annotations:
