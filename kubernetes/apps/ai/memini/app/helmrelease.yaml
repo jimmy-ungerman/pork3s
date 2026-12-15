@@ -93,8 +93,8 @@ spec:
     prometheusRule:
       enabled: true
       rules:
-        # One slow query falls back to keyword search and self-heals, so a 30m lookback paged on single blips
+        # Replaced by two-window rules in prometheusrule.yaml: the bundled ones page on a single blip
         recallDegraded:
-          window: 15m
+          enabled: false
         embedErrors:
-          window: 5m # Shorter than the 10m hold, so only sustained errors fire
+          enabled: false
