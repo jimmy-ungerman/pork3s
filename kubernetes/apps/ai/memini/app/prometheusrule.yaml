@@ -36,7 +36,11 @@ spec:
           expr: |
             sum by (backend) (increase(memini_embed_errors_total[10m])) > 0
             and
-            sum by (backend) (increase(memini_embed_errors_total[10m] offset 10m)) > 0
+        - alert: MeminiEmbedErrors
+          expr: |
+            sum by (backend) (increase(memini_embed_errors_total[10m])) > 0
+            and
+            sum by (backend) (increase(memini_embed_errors_total[20m] offset 10m)) > 0
           labels:
             severity: warning
           annotations:
