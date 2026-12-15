@@ -23,7 +23,7 @@ talos/                     machine config templates and per-node patches
 .agents/skills/            repo skills for all agents (.claude/skills is a local symlink to it)
 ```
 
-Namespaces under `kubernetes/apps`: `actions-runner-system`, `ai`, `cert-manager`, `cnpg-system`, `default`, `dragonfly-system`, `external-secrets`, `flux-system`, `gpu-operator`, `kopiur-system`, `kritika-system`, `kube-system`, `miroir-system`, `network`, `o11y`, `rook-ceph`, `system-upgrade`.
+Namespaces under `kubernetes/apps`: `actions-runner-system`, `agentgateway-system`, `ai`, `cert-manager`, `cnpg-system`, `default`, `dragonfly-system`, `external-secrets`, `flux-system`, `gpu-operator`, `kopiur-system`, `kritika-system`, `kube-system`, `miroir-system`, `network`, `o11y`, `rook-ceph`, `system-upgrade`.
 
 ### Cluster
 
