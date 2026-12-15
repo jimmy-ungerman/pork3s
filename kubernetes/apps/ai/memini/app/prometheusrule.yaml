@@ -21,12 +21,7 @@ spec:
           expr: |
             sum(increase(memini_recall_degraded_total[10m])) > 0
             and
-        # A lone fallback self-heals to keyword search, so require degradation in two adjacent windows
-        - alert: MeminiRecallDegraded
-          expr: |
-            sum(increase(memini_recall_degraded_total[10m])) > 0
-            and
-            sum(increase(memini_recall_degraded_total[20m] offset 10m)) > 0
+            sum(increase(memini_recall_degraded_total[10m] offset 10m)) > 0
           labels:
             severity: warning
           annotations:
@@ -36,11 +31,7 @@ spec:
           expr: |
             sum by (backend) (increase(memini_embed_errors_total[10m])) > 0
             and
-        - alert: MeminiEmbedErrors
-          expr: |
-            sum by (backend) (increase(memini_embed_errors_total[10m])) > 0
-            and
-            sum by (backend) (increase(memini_embed_errors_total[20m] offset 10m)) > 0
+            sum by (backend) (increase(memini_embed_errors_total[10m] offset 10m)) > 0
           labels:
             severity: warning
           annotations:
