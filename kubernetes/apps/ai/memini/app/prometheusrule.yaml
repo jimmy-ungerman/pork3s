@@ -16,3 +16,23 @@ spec:
           annotations:
             summary: >-
               The embeddings server has had no ready pod for 15 minutes; memini cannot store or recall memories
+        # A lone fallback self-heals to keyword search, so require degradation in two adjacent windows
+        - alert: MeminiRecallDegraded
+          expr: |
+            sum(increase(memini_recall_degraded_total[10m])) > 0
+            and
+            sum(increase(memini_recall_degraded_total[10m] offset 10m)) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Memini recall is repeatedly degraded; the reranker or embedder was unavailable and results fell back to unranked order
+        - alert: MeminiEmbedErrors
+          expr: |
+            sum by (backend) (increase(memini_embed_errors_total[10m])) > 0
+            and
+            sum by (backend) (increase(memini_embed_errors_total[10m] offset 10m)) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Memini embed backend {{ $labels.backend }} is repeatedly returning errors

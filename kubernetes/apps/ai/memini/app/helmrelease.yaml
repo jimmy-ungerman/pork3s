@@ -31,6 +31,8 @@ spec:
               MEMINI_EMBED_DIMS: "1024"
               # TEI accepts 32 inputs per request by default
               MEMINI_EMBED_MAX_BATCH: "16"
+              # CPU bge-m3 can exceed the 2s default under a burst; past it recall silently drops to keyword-only
+              MEMINI_RECALL_EMBED_TIMEOUT: 5s
               MEMINI_API_KEY:
                 valueFrom:
                   secretKeyRef:
@@ -90,3 +92,9 @@ spec:
 
     prometheusRule:
       enabled: true
+      rules:
+        # Replaced by two-window rules in prometheusrule.yaml: the bundled ones page on a single blip
+        recallDegraded:
+          enabled: false
+        embedErrors:
+          enabled: false
