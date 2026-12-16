@@ -94,11 +94,8 @@ a diff can print secret values.
 - The documents in this directory are for Talos 1.15. An older `talosctl` cannot parse them. Run
   `mise exec talosctl@<version> --` if the one on the PATH is older.
 - The system disks of the control plane nodes are 480 GB Samsung SM863a drives, which Talos reports
-  as `SAMSUNG MZ7KM480`. They are replacing 250 GB Samsung 870 EVO drives one node at a time, so
-  the install disk selector in `controlplane.yaml.j2` matches both models. A different model needs
-  an entry there before it can be installed on.
-- The 870 EVO only takes unqueued TRIM, so `FilesystemTrimConfig` trims in small chunks. One big
-  pass stalls etcd.
+  as `SAMSUNG MZ7KM480`. The install disk selector in `controlplane.yaml.j2` matches that model, so
+  change it before you install on a different one.
 
 ## Common tasks
 
