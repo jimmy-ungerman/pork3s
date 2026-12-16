@@ -38,6 +38,14 @@ labels:
 taints:
   ai: "true:NoSchedule" # Only workloads that tolerate this run here (keeps Rook, apps off the Spark)
 ---
+# Talos loads bonding itself and creates bond0 over netlink. Without this the module also makes a default bond
+# (balance-rr, MTU 1500) that took the name bond1 when it loaded just after bond0. Applies after a reboot.
+apiVersion: v1alpha1
+kind: KernelModuleConfig
+name: bonding
+parameters:
+  - max_bonds=0
+---
 # GPU Operator is installed with driver/toolkit disabled; Talos extensions provide them
 apiVersion: v1alpha1
 kind: KernelModuleConfig
