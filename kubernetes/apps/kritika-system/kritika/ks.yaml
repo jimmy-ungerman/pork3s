@@ -8,6 +8,7 @@ spec:
   components:
     - ../../../../components/cnpg
     - ../../../../components/cnpg/vchord
+    - ../owner-secret
   dependsOn:
     - name: cloudnative-pg-catalog
       namespace: cnpg-system
@@ -23,22 +24,6 @@ spec:
       kind: Cluster
       current: status.conditions.exists(e, e.type == 'Ready' && e.status == 'True')
   interval: 1h
-  patches:
-    # CNPG syncs the owner's password from <cluster>-app unless told otherwise. That secret
-    # belongs to the kritika_app role, so point the owner at its own credentials.
-    - target:
-        group: postgresql.cnpg.io
-        kind: Cluster
-      patch: |-
-        apiVersion: postgresql.cnpg.io/v1
-        kind: Cluster
-        metadata:
-          name: _
-        spec:
-          bootstrap:
-            recovery:
-              secret:
-                name: kritika-postgres-credentials
   path: ./kubernetes/apps/kritika-system/kritika/database
   postBuild:
     substitute:

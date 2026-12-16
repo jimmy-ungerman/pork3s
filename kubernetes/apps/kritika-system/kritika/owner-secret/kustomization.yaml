@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/kustomization
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+# CNPG syncs the owner's password from <cluster>-app unless told otherwise. That secret belongs to the
+# kritika_app role, so point the owner at its own credentials. A component, not spec.patches on the ks.yaml:
+# flux-instance overwrites the spec.patches of every Flux Kustomization.
+patches:
+  - target:
+      group: postgresql.cnpg.io
+      kind: Cluster
+    patch: |-
+      apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      metadata:
+        name: _
+      spec:
+        bootstrap:
+          recovery:
+            secret:
+              name: kritika-postgres-credentials
