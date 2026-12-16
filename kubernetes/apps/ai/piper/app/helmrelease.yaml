@@ -15,8 +15,18 @@ spec:
   timeout: 10m
   values:
     defaultPodOptions:
-      nodeSelector:
-        node.kubernetes.io/ai: "true"
+      # CPU-only, so it can run anywhere. Prefers the x86 nodes next to Whisper and falls back to the Spark,
+      # so spoken replies survive either outage
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - amd64
       tolerations:
         - key: ai
           operator: Equal
@@ -82,7 +92,7 @@ spec:
     persistence:
       data:
         type: hostPath
-        hostPath: /var/lib/ai-models/piper
+        hostPath: /var/lib/ai-models/piper # Per-node cache; a node it has not run on downloads the voice once
         hostPathType: DirectoryOrCreate
         globalMounts:
           - path: /data
