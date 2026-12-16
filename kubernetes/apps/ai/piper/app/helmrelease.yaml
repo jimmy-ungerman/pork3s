@@ -15,8 +15,7 @@ spec:
   timeout: 10m
   values:
     defaultPodOptions:
-      # CPU-only, so it can run anywhere. Prefers the x86 nodes next to Whisper and falls back to the Spark,
-      # so spoken replies survive either outage
+      # Prefer amd64; the Spark stays eligible when the scheduler places a replacement
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -36,6 +35,12 @@ spec:
     controllers:
       piper:
         forceRename: piper
+        # The default for one replica is Recreate, which would stop the working pod while the
+        # replacement downloads its voice; keep it serving until the new pod is Ready
+        strategy: RollingUpdate
+        rollingUpdate:
+          surge: 1
+          unavailable: 0
         containers:
           app:
             image:

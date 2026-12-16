@@ -15,8 +15,8 @@ spec:
   timeout: 10m
   values:
     defaultPodOptions:
-      # CPU-only, so it can run anywhere. Prefers the x86 nodes, where CTranslate2 runs int8 faster than
-      # on the Spark's arm64 cores, and falls back to the Spark (tolerated below) so voice survives either outage
+      # CPU-only, so it can run anywhere. Prefer amd64, where CTranslate2 runs int8 faster than on the
+      # Spark's arm64 cores; the Spark stays eligible when the scheduler places a replacement
       affinity:
         nodeAffinity:
           preferredDuringSchedulingIgnoredDuringExecution:
@@ -36,6 +36,13 @@ spec:
     controllers:
       whisper:
         forceRename: whisper
+        # The default for one replica is Recreate, which would stop the working pod before the new one
+        # has downloaded its model. The port only opens once the model is loaded, so the readiness probe
+        # keeps the old pod serving until the replacement is ready
+        strategy: RollingUpdate
+        rollingUpdate:
+          surge: 1
+          unavailable: 0
         containers:
           app:
             image:
@@ -47,7 +54,7 @@ spec:
               - --beam-size
               - "1" # Auto picks 1 on arm64 but 5 on x86, which would slow it down after a move
               - --cpu-threads
-              - "6" # Auto uses every physical core; a fixed cap keeps bursts off etcd and Ceph on the control-plane nodes
+              - "6" # Caps inference threads, not the container's CPU usage; auto would use every physical core
               - --language
               - en
               - --uri
