@@ -109,7 +109,7 @@ spec:
           - path: /config/.venv
       media:
         # LLM Vision hard-codes /media/llmvision/snapshots and the image's /media is read-only
-        type: emptyDir
+        existingClaim: "{{ .Release.Name }}-media"
         globalMounts:
           - path: /media
       tmp:
