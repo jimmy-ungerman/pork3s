@@ -32,7 +32,8 @@ spec:
       exclusive: false
     dashboards:
       enabled: true
-    # bond0 and its VLANs only: Cilium takes the lowest MTU of its devices, and a stray default bond1 (1500) can appear at boot.
+    # Match the bond0 prefix, including bond0.5, but not the stray bond1.
+    # The stray bond can appear at boot and lower Cilium's auto-detected MTU to 1500.
     devices: bond0+
     enableIPv4BIGTCP: true
     endpointRoutes:
