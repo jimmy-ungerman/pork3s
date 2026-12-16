@@ -15,9 +15,18 @@ spec:
   timeout: 10m
   values:
     defaultPodOptions:
-      # Same AI node as TensorFold; speech-to-text runs on its CPU cores, leaving the GPU to the LLM
-      nodeSelector:
-        node.kubernetes.io/ai: "true"
+      # CPU-only, so it can run anywhere. Prefer amd64, where CTranslate2 runs int8 faster than on the
+      # Spark's arm64 cores; the Spark stays eligible when the scheduler places a replacement
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - amd64
       tolerations:
         - key: ai
           operator: Equal
@@ -27,6 +36,13 @@ spec:
     controllers:
       whisper:
         forceRename: whisper
+        # The default for one replica is Recreate, which would stop the working pod before the new one
+        # has downloaded its model. The port only opens once the model is loaded, so the readiness probe
+        # keeps the old pod serving until the replacement is ready
+        strategy: RollingUpdate
+        rollingUpdate:
+          surge: 1
+          unavailable: 0
         containers:
           app:
             image:
@@ -35,6 +51,10 @@ spec:
             args:
               - --model
               - small-int8
+              - --beam-size
+              - "1" # Auto picks 1 on arm64 but 5 on x86, which would slow it down after a move
+              - --cpu-threads
+              - "6" # Caps inference threads, not the container's CPU usage; auto would use every physical core
               - --language
               - en
               - --uri
@@ -85,7 +105,7 @@ spec:
     persistence:
       data:
         type: hostPath
-        hostPath: /var/lib/ai-models/whisper # Shares the AI node's model disk so restarts skip the download
+        hostPath: /var/lib/ai-models/whisper # Per-node cache so restarts skip the download; a node it has not run on downloads the model once
         hostPathType: DirectoryOrCreate
         globalMounts:
           - path: /data

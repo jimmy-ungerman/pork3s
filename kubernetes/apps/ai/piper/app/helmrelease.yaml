@@ -15,8 +15,17 @@ spec:
   timeout: 10m
   values:
     defaultPodOptions:
-      nodeSelector:
-        node.kubernetes.io/ai: "true"
+      # Prefer amd64; the Spark stays eligible when the scheduler places a replacement
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/arch
+                    operator: In
+                    values:
+                      - amd64
       tolerations:
         - key: ai
           operator: Equal
@@ -26,6 +35,12 @@ spec:
     controllers:
       piper:
         forceRename: piper
+        # The default for one replica is Recreate, which would stop the working pod while the
+        # replacement downloads its voice; keep it serving until the new pod is Ready
+        strategy: RollingUpdate
+        rollingUpdate:
+          surge: 1
+          unavailable: 0
         containers:
           app:
             image:
@@ -82,7 +97,7 @@ spec:
     persistence:
       data:
         type: hostPath
-        hostPath: /var/lib/ai-models/piper
+        hostPath: /var/lib/ai-models/piper # Per-node cache; a node it has not run on downloads the voice once
         hostPathType: DirectoryOrCreate
         globalMounts:
           - path: /data
