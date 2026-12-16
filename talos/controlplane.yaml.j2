@@ -144,7 +144,8 @@ apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 provisioning:
   diskSelector:
-    match: disk.model == "Samsung SSD 870"
+    # Matched by bus, not model, so it holds across a system disk swap: the only SATA disk
+    match: disk.transport == "sata"
   wipe: false
 ---
 apiVersion: v1alpha1
