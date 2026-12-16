@@ -114,7 +114,7 @@ Two instances of [ExternalDNS](https://github.com/kubernetes-sigs/external-dns) 
 ```mermaid
 graph TD
     subgraph cp["ASUS NUC 14 Pro (Core Ultra 5 125H) × 3 · 96 GB RAM · 2.5 GbE · aang, katara, sokka"]
-        os["OS: 250 GB Samsung 870 SATA SSD"]
+        os["OS: 480 GB Samsung SM863a SATA SSD"]
         local["Local storage: 1 TB Corsair MP600 Micro NVMe (2242)"]
         ceph["Rook-Ceph: 4 TB Seagate FireCuda 530 NVMe (2280)"]
     end
@@ -124,10 +124,10 @@ graph TD
     cp -->|"3 × 4 TB = 12 TB raw Ceph"| pool[("Ceph pool")]
 ```
 
-| Node                      | CPU                | RAM    | OS disk                 | Local storage            | Ceph OSD                  |
-| ------------------------- | ------------------ | ------ | ----------------------- | ------------------------ | ------------------------- |
-| `aang`, `katara`, `sokka` | Core Ultra 5 125H  | 96 GB  | 250 GB Samsung 870 SATA | 1 TB Corsair MP600 Micro | 4 TB Seagate FireCuda 530 |
-| `iroh` (DGX Spark, GB10)  | 20-core Arm (GB10) | 128 GB | 4 TB Samsung NVMe       | shared with the OS disk  | none (tainted `ai`)       |
+| Node                      | CPU                | RAM    | OS disk                    | Local storage            | Ceph OSD                  |
+| ------------------------- | ------------------ | ------ | -------------------------- | ------------------------ | ------------------------- |
+| `aang`, `katara`, `sokka` | Core Ultra 5 125H  | 96 GB  | 480 GB Samsung SM863a SATA | 1 TB Corsair MP600 Micro | 4 TB Seagate FireCuda 530 |
+| `iroh` (DGX Spark, GB10)  | 20-core Arm (GB10) | 128 GB | 4 TB Samsung NVMe          | shared with the OS disk  | none (tainted `ai`)       |
 
 All nodes use jumbo frames on an active-backup `bond0`. The three mini PCs run a single 2.5 GbE link each. `iroh` uses its onboard 10 GbE, and its ConnectX-7 ports are left alone.
 

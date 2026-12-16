@@ -144,7 +144,8 @@ apiVersion: v1alpha1
 kind: UnattendedInstallConfig
 provisioning:
   diskSelector:
-    match: disk.model == "Samsung SSD 870"
+    # SM863a (reported as MZ7KM480), plus the 870 EVO until every node is swapped
+    match: disk.model in ["SAMSUNG MZ7KM480", "Samsung SSD 870"]
   wipe: false
 ---
 apiVersion: v1alpha1
