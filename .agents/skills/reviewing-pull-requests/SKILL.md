@@ -174,6 +174,12 @@ release-note entry that no checked line covers lowers its score.
   changes and upgrade notes, and every step the upgrade guide names, a
   checked line of its own, including one that touches nothing here: name
   the entry, then why it does not apply or what it changes.
+- When the review is shown earlier findings, account for every one: report
+  it again if it still holds at the head, or name it as no longer holding
+  and say what fixed it, with the file and line. A finding the review
+  leaves out stays open and counts against the score as not rechecked,
+  even after the change fixed it. A thread GitHub marks outdated shows that
+  its lines moved, not that the finding is fixed: read the head.
 
 kritika's checkout has no git history, so only the head renders, as
 `references/rendering.md` says.
