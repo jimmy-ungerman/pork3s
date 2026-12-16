@@ -32,7 +32,9 @@ spec:
       exclusive: false
     dashboards:
       enabled: true
-    devices: bond+
+    # Match the bond0 prefix, including bond0.5, but not the stray bond1.
+    # The stray bond can appear at boot and lower Cilium's auto-detected MTU to 1500.
+    devices: bond0+
     enableIPv4BIGTCP: true
     endpointRoutes:
       enabled: true
