@@ -103,7 +103,7 @@ spec:
               - --backend
               - cuda
               - --prompt-cache-gib
-              - "16"
+              - "20" # Recipe: 16. Long opencode and Kritika contexts were evicting each other (7.8s TTFT on a 134k prompt); the model, KV pool and this leave about 4 GiB spare on the 122 GiB node
               - --thinking
               - --vision
               - --vision-max-images
