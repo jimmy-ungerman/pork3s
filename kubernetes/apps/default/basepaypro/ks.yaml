@@ -7,8 +7,6 @@ metadata:
 spec:
   components:
     - ../../../../components/cnpg
-    # A brand new database has no backup to recover from yet. Remove this once the first base backup exists.
-    - ../../../../components/cnpg/initdb
   dependsOn:
     - name: cloudnative-pg-catalog
       namespace: cnpg-system
