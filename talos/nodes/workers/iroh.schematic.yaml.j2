@@ -4,6 +4,10 @@ customization:
     - -selinux # Disable SELinux (removes the default selinux=1)
     - arm64.nobti # Required on GB10, otherwise CUDA libraries fail to load
     - audit=0 # Disable kernel audit
+    # acpi-tad is rtc0 on the Spark, and every access to it fails, which logs ~50-90 ACPI errors per second.
+    # LTO wraps the init function in a stub, so the plain function name never matches. The stub name is
+    # specific to the kernel build: after a Talos upgrade, check that rtc0 is still rtc-efi.
+    - initcall_blacklist=__initstub__kmod_acpi_tad__688_912_acpi_tad_driver_init6
     - pci=pcie_bus_safe # Without it ConnectX-7 uses 128B PCIe payload and tops out ~97Gb/s instead of ~110Gb/s
     - selinux=0 # Disable SELinux
     - talos.auditd.disabled=1 # Disable Talos auditd (pair with audit=0)
