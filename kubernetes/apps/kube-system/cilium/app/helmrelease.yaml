@@ -32,7 +32,8 @@ spec:
       exclusive: false
     dashboards:
       enabled: true
-    devices: bond+
+    # bond0 and its VLANs only: Cilium takes the lowest MTU of its devices, and a stray default bond1 (1500) can appear at boot.
+    devices: bond0+
     enableIPv4BIGTCP: true
     endpointRoutes:
       enabled: true
