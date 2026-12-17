@@ -68,6 +68,23 @@ spec:
               capabilities:
                 drop:
                   - ALL
+          # Creates the agents kept in git (resources/agents) on the volume
+          agents:
+            dependsOn: config-migrate
+            image: *image
+            command: ["/opt/hermes/.venv/bin/python", "/opt/agents/provision.py"]
+            env:
+              HOME: /opt/data
+              HERMES_HOME: /opt/data
+            envFrom:
+              - secretRef:
+                  name: hermes-secret
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 512Mi
+            securityContext: *securityContext
         containers:
           app:
             image: *image
@@ -174,6 +191,14 @@ spec:
             app:
               - path: /etc/hermes/config.yaml
                 subPath: config.yaml
+                readOnly: true
+      agents:
+        type: configMap
+        name: hermes-agents
+        advancedMounts:
+          hermes:
+            agents:
+              - path: /opt/agents
                 readOnly: true
       run:
         type: emptyDir

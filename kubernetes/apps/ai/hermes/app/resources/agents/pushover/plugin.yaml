@@ -1,0 +1,13 @@
+name: pushover-platform
+label: Pushover
+kind: platform
+version: 1.0.0
+description: Send-only Pushover delivery for cron jobs and agent messages.
+author: pork3s
+requires_env:
+  - name: PUSHOVER_TOKEN
+    description: "Pushover application token"
+    password: true
+  - name: PUSHOVER_USER_KEY
+    description: "Pushover user key"
+    password: true

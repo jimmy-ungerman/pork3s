@@ -10,5 +10,13 @@ configMapGenerator:
   - name: hermes-config
     files:
       - config.yaml=./resources/config.yaml
+  - name: hermes-agents
+    files:
+      - provision.py=./resources/agents/provision.py
+      - scout.py=./resources/agents/scout.py
+      - soul.md=./resources/agents/soul.md
+      - ignore.md=./resources/agents/ignore.md
+      - pushover_init.py=./resources/agents/pushover/__init__.py
+      - pushover_plugin.yaml=./resources/agents/pushover/plugin.yaml
 generatorOptions:
   disableNameSuffixHash: true
