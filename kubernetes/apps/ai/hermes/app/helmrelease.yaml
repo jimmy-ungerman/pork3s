@@ -61,31 +61,32 @@ spec:
               - secretRef:
                   name: hermes-secret
             probes:
-              # The gateway rewrites this heartbeat every 60s
+              # HTTP, not TCP: a hung gateway still accepts connections. Not the cron heartbeat:
+              # Hermes respawns a dead ticker itself, and a pod restart would take the UI with it
               liveness: &probe
                 enabled: true
                 custom: true
                 spec:
-                  exec:
-                    command: &healthcheck
-                      - /bin/sh
-                      - -c
-                      - hb=$$(cut -d. -f1 /opt/data/cron/ticker_heartbeat) && [ $$(( $$(date +%s) - hb )) -lt 300 ]
+                  httpGet:
+                    path: /api/auth/providers
+                    port: &port 9120
                   periodSeconds: 30
                   timeoutSeconds: 5
                   failureThreshold: 3
               readiness:
-                enabled: true
-                custom: true
+                <<: *probe
                 spec:
-                  tcpSocket:
-                    port: &port 9120
+                  httpGet:
+                    path: /api/auth/providers
+                    port: *port
                   periodSeconds: 10
+                  timeoutSeconds: 5
               startup:
                 <<: *probe
                 spec:
-                  exec:
-                    command: *healthcheck
+                  httpGet:
+                    path: /api/auth/providers
+                    port: *port
                   periodSeconds: 10
                   timeoutSeconds: 5
                   failureThreshold: 30
