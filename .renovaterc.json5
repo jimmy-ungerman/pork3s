@@ -53,6 +53,12 @@
       matchFileNames: ["kubernetes/apps/kritika-system/kritika/database/database.yaml"],
       enabled: false,
     },
+    {
+      description: "Hermes moved from date tags (v2026.x) to semver; the old tags sort higher",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/nousresearch/hermes-agent"],
+      allowedVersions: "<2000.0.0",
+    },
     // Auto-merge rules
     {
       description: "Auto-merge trusted OCI digests",
