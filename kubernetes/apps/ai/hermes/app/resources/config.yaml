@@ -1,0 +1,26 @@
+# Managed overlay, mounted read-only at /etc/hermes/config.yaml: these keys win over
+# /opt/data/config.yaml, which Hermes owns and edits itself
+model:
+  provider: custom
+  base_url: http://litellm.ai.svc.cluster.local:4000/v1
+  api_key: $${LITELLM_API_KEY}
+  default: qwen4-35b-a3b
+  context_length: 131072
+
+terminal:
+  backend: local # The pod is the sandbox
+  cwd: /opt/data/workspace
+
+security:
+  redact_secrets: true
+
+dashboard:
+  # Envoy reaches the pod from the pod network
+  trusted_proxies:
+    - 10.42.0.0/16
+
+webapp:
+  enabled: true
+  host: 0.0.0.0
+  port: 9120
+  public_url: https://hermes.porkboi.io
