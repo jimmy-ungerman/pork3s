@@ -21,11 +21,32 @@ spec:
         pod:
           terminationGracePeriodSeconds: 60
         initContainers:
-          # The image's boot hook migrates config through s6-setuidgid, which fails as non-root
-          config-migrate:
+          # Hermes refuses to run unless it owns its home, and a new volume belongs to root. No
+          # fsGroup: it only sets the group, and re-adds group access to Hermes's private files
+          volume-owner:
             image: &image
               repository: docker.io/nousresearch/hermes-agent
               tag: v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+            command: ["chown", "10000:10000", "/opt/data"]
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 64Mi
+            securityContext:
+              runAsUser: 0
+              runAsNonRoot: false
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                add:
+                  - CHOWN
+                drop:
+                  - ALL
+          # The image's boot hook migrates config through s6-setuidgid, which fails as non-root
+          config-migrate:
+            dependsOn: volume-owner
+            image: *image
             command:
               - /bin/sh
               - -c
@@ -117,8 +138,6 @@ spec:
         runAsNonRoot: true
         runAsUser: 10000
         runAsGroup: 10000
-        fsGroup: 10000
-        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
 
