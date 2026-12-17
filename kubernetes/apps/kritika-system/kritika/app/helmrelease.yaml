@@ -75,7 +75,7 @@ spec:
         spark:
           type: openai
           # Via the LiteLLM gateway (virtual key `kritika`), which fronts TensorFold. The provider keeps
-          # the name `spark` so the model labels and alerts that match `spark/.*` are unchanged.
+          # the name `spark` so the model labels that match `spark/.*` are unchanged.
           baseUrl: http://litellm.ai.svc.cluster.local:4000/v1
           apiKey: { env: KRITIKA_LITELLM_API_KEY }
           timeout: 15m # ~60 tok/s with thinking on, so a large review can run past the 5m default
