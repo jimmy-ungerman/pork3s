@@ -55,6 +55,8 @@ spec:
               - --ota-provider-dir=/data/ota
               - --production-mode
             env:
+              # Keeps the unauthenticated API off the IoT interface
+              LISTEN_ADDRESS: eth0
               TZ: America/Boise
               PORT: &port 5580
               LOG_LEVEL: info
