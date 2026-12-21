@@ -39,10 +39,10 @@ spec:
               No successful Idaho Power scrape for over 8 hours (it polls every 6)
 
         - alert: IdahoPowerDataMissing
-          # The portal has hours that Home Assistant doesn't. 12h gives it at least one more 6 hour poll.
+          # Hours were fetched that Home Assistant doesn't have. 12h gives it at least one more 6 hour poll.
           expr: >-
             idahopowerscrape_ha_data_through_timestamp_seconds > 0
-            and idahopowerscrape_portal_through_timestamp_seconds
+            and idahopowerscrape_data_through_timestamp_seconds
             > idahopowerscrape_ha_data_through_timestamp_seconds
           for: 12h
           labels:
@@ -53,7 +53,7 @@ spec:
 
         - alert: IdahoPowerDataStale
           # Idaho Power publishes about 3 days behind and is sometimes later. This is the backstop
-          # for a long delay, or for a portal date that is stuck and hides missing data.
+          # for a long delay, which IdahoPowerDataMissing deliberately ignores.
           expr: >-
             idahopowerscrape_data_through_timestamp_seconds > 0
             and time() - idahopowerscrape_data_through_timestamp_seconds > 7 * 86400
