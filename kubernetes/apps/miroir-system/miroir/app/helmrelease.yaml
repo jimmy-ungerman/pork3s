@@ -10,7 +10,7 @@ spec:
     spec:
       url: oci://ghcr.io/home-operations/charts/miroir
       ref:
-        tag: 0.12.15
+        tag: 0.12.16
   interval: 1h
   timeout: 12m # Allow up to 2m per storage agent for DRBD readiness, plus rollout overhead
   values:
