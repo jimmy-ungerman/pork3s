@@ -79,8 +79,6 @@ spec:
               HOME: /opt/data
               HERMES_HOME: /opt/data
               HERMES_DISABLE_LAZY_INSTALLS: "true"
-              # Must match model.base_url in resources/config.yaml, or the key is not sent
-              OPENAI_BASE_URL: http://litellm.ai.svc.cluster.local:4000/v1
               S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"
             envFrom:
               - secretRef:
