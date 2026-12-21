@@ -27,7 +27,8 @@ spec:
               HA_URL: http://home-assistant.default.svc.cluster.local:8123
               # in-cluster http to HA; the token never leaves the cluster network
               HA_ALLOW_INSECURE: "true"
-              LOOKBACK_DAYS: "7"
+              # Longer than the 7 day IdahoPowerDataStale alert, so a late catch-up can't skip hours
+              LOOKBACK_DAYS: "9"
               # Priced at the house's tier once Idaho Power publishes each hour:
               # the Wall Connector from its Home Assistant energy statistic, and the
               # rack from VictoriaMetrics (UPS load % of its nominal watts).
