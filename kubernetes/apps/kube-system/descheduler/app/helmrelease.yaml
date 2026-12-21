@@ -61,6 +61,7 @@ spec:
               args:
                 excludedTaints:
                   - node.cilium.io/agent-not-ready # set while a Cilium agent restarts; evicting for it drains the node
+                  - node.kubernetes.io/unschedulable # set when a node is cordoned; evicting for it drains the node
             - name: RemovePodsViolatingTopologySpreadConstraint
           plugins:
             balance:
