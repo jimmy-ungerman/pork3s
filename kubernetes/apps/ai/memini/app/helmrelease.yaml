@@ -10,7 +10,7 @@ spec:
     spec:
       url: oci://ghcr.io/eleboucher/charts/memini
       ref:
-        tag: v0.7.46
+        tag: v0.7.48
   dependsOn:
     - name: embeddings
   interval: 1h
@@ -64,6 +64,11 @@ spec:
         enabled: false
       api-keys:
         enabled: true
+      tmp:
+        enabled: true
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
 
     # The UI shell on port 8081 contains no credentials. The browser signs in
     # against the same-origin API and stores the API key, so keep this hostname internal.
