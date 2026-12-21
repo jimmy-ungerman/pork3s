@@ -38,17 +38,31 @@ spec:
             summary: >-
               No successful Idaho Power scrape for over 8 hours (it polls every 6)
 
+        - alert: IdahoPowerDataMissing
+          # Hours were fetched that Home Assistant doesn't have. 12h gives it at least one more 6 hour poll.
+          expr: >-
+            idahopowerscrape_ha_data_through_timestamp_seconds > 0
+            and idahopowerscrape_data_through_timestamp_seconds
+            > idahopowerscrape_ha_data_through_timestamp_seconds
+          for: 12h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Idaho Power has usage data that Home Assistant is missing; check the pod logs for a missing hour
+
         - alert: IdahoPowerDataStale
-          # Idaho Power publishes meter data about 3 days behind.
+          # Idaho Power publishes about 3 days behind and is sometimes later. This is the backstop
+          # for a long delay, which IdahoPowerDataMissing deliberately ignores.
           expr: >-
             idahopowerscrape_data_through_timestamp_seconds > 0
-            and time() - idahopowerscrape_data_through_timestamp_seconds > 5 * 86400
+            and time() - idahopowerscrape_data_through_timestamp_seconds > 7 * 86400
           for: 1h
           labels:
             severity: warning
           annotations:
             summary: >-
-              Idaho Power has published no new meter data for over 5 days
+              The newest Idaho Power meter data is over 7 days old; raise LOOKBACK_DAYS before a long delay loses hours
 
         - alert: IdahoPowerScraperAbsent
           expr: absent(idahopowerscrape_scrape_ok)
