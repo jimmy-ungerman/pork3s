@@ -1,9 +1,10 @@
 # Managed overlay, mounted read-only at /etc/hermes/config.yaml: these keys win over
-# /opt/data/config.yaml, which Hermes owns and edits itself
+# /opt/data/config.yaml, which Hermes owns and edits itself. No api_key here: a profile made in the UI
+# cannot see the pod's environment, so each one sets its own key (the default profile gets the pod's
+# through OPENAI_API_KEY, which Hermes sends only to the matching OPENAI_BASE_URL)
 model:
   provider: custom
   base_url: http://litellm.ai.svc.cluster.local:4000/v1
-  api_key: $${LITELLM_API_KEY}
   default: qwen4-35b-a3b
   context_length: 131072
 
