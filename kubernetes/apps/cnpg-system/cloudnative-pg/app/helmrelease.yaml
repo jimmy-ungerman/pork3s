@@ -13,12 +13,31 @@ spec:
         tag: 0.30.0
   interval: 1h
   values:
+    # Losing one node must not take out both the leader and the standby
+    affinity:
+      podAntiAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/instance: cloudnative-pg
+                app.kubernetes.io/name: cloudnative-pg
+            topologyKey: kubernetes.io/hostname
     crds:
       create: true
     monitoring:
       podMonitorEnabled: true
+    podDisruptionBudget:
+      enabled: true
+      unhealthyPodEvictionPolicy: AlwaysAllow
+    replicaCount: 2
     resources:
       requests:
         cpu: 10m
       limits:
         memory: 512Mi
+    # Lets an update free a node for the new pod when only two are available
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 1
+        maxUnavailable: 1
