@@ -12,6 +12,7 @@ spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
         tag: 5.4.0
+  timeout: 20m # Startup probe allows 15 min for data migrations, plus scheduling and volume setup
 
   values:
     controllers:
