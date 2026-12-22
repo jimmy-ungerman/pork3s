@@ -13,6 +13,13 @@ spec:
         tag: 5.4.0
   interval: 1h
   values:
+    defaultPodOptions:
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
     controllers:
       profilarr:
         type: statefulset
@@ -25,8 +32,6 @@ spec:
               tag: 2.3.1@sha256:352e42dec74ecfd68d13bb198fbc6d9346e3a8c55003026e1814e59319a2176d
             env:
               TZ: America/Boise
-              PUID: 1000
-              GUID: 1000
               ORIGIN: https://profilarr.porkboi.io
               AUTH: off
             probes:
@@ -45,6 +50,10 @@ spec:
                 cpu: 25m
               limits:
                 memory: 1Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
         statefulset:
           podManagementPolicy: Parallel
           volumeClaimTemplates:
@@ -68,3 +77,6 @@ spec:
         parentRefs:
           - name: envoy-internal
             namespace: network
+    persistence:
+      tmp:
+        type: emptyDir
