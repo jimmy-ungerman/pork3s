@@ -18,6 +18,12 @@ spec:
       # The CPU image has no arm64 build, so it cannot run on the arm64 AI node
       nodeSelector:
         kubernetes.io/arch: amd64
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
 
     controllers:
       embeddings:
@@ -72,6 +78,10 @@ spec:
                 memory: 4Gi
               limits:
                 memory: 10Gi # bge-m3 falls back to ONNX (about 2.3 GB of weights) and 4Gi was OOM-killed on start; tune down from observed usage
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
 
     service:
       app:
@@ -90,3 +100,5 @@ spec:
         storageClass: ceph-block
         globalMounts:
           - path: /data
+      tmp:
+        type: emptyDir
