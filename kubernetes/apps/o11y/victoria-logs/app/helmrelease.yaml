@@ -26,7 +26,7 @@ spec:
         enabled: true
         storageClassName: ceph-block
         size: 50Gi
-      retentionDiskSpaceUsage: 45GiB # Drops the oldest logs before the 50Gi volume fills
+      retentionDiskSpaceUsage: 45GiB # Prunes older daily partitions; keeps the newest two even over this threshold
       retentionPeriod: 90d
       route:
         enabled: true
