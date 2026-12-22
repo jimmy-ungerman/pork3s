@@ -59,6 +59,12 @@
       matchPackageNames: ["docker.io/nousresearch/hermes-agent"],
       allowedVersions: "<2000.0.0",
     },
+    {
+      description: "Compare karakeep-chrome's image revision (159.0.8154.112-r1) as a number, not a fixed suffix",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/karakeep-app/karakeep-chrome"],
+      versioning: "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)\\.(?<build>\\d+)-r(?<revision>\\d+)$",
+    },
     // Auto-merge rules
     {
       description: "Auto-merge trusted OCI digests",
