@@ -12,7 +12,7 @@ spec:
       ref:
         tag: v0.7.48
   dependsOn:
-    - name: embeddings
+    - name: embeddings-qwen3
   interval: 1h
   timeout: 40m # Outlasts the startup probe while a model change re-embeds the store
   values:
@@ -26,16 +26,18 @@ spec:
             image:
               repository: ghcr.io/eleboucher/memini
             env:
-              MEMINI_EMBED_BASE_URL: http://embeddings.ai.svc.cluster.local:8080/v1
-              MEMINI_EMBED_MODEL: BAAI/bge-m3
+              MEMINI_EMBED_BASE_URL: http://embeddings-qwen3.ai.svc.cluster.local:8080/v1
+              MEMINI_EMBED_MODEL: Qwen/Qwen3-Embedding-0.6B
+              # Added to searches only; stored memories are embedded as is, the pairing Qwen3 is trained for
+              MEMINI_EMBED_QUERY_PREFIX: "Instruct: Given a user query, retrieve relevant memories that answer it\nQuery:"
               # Re-embed at startup when the model changes, and keep the old vectors so switching back is quick
               MEMINI_REEMBED_ON_MODEL_CHANGE: "true"
               MEMINI_EMBED_KEEP_RETIRED: "true"
               # Wrong-width responses are rejected; changing this on an existing store needs export/import into a fresh one
               MEMINI_EMBED_DIMS: "1024"
-              # TEI accepts 32 inputs per request by default
-              MEMINI_EMBED_MAX_BATCH: "16"
-              # CPU bge-m3 can exceed the 2s default under a burst; past it recall silently drops to keyword-only
+              # One memory per request, so background work holds one server slot and searches get the other
+              MEMINI_EMBED_MAX_BATCH: "1"
+              # A CPU model can exceed the 2s default under a burst; past it recall silently drops to keyword-only
               MEMINI_RECALL_EMBED_TIMEOUT: 5s
               MEMINI_API_KEY:
                 valueFrom:
