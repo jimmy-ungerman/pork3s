@@ -76,7 +76,7 @@ spec:
           schema:
             image:
               repository: ghcr.io/eleboucher/memini
-              tag: 0.7.48@sha256:4722dc3ea54c2358ad933aa6b02855a00e9d62d9f534f54be38aaa0f418e8c88
+              tag: 0.7.49@sha256:6bfabb259f44e4a9f526c9ed5e2b456b482e9c165950992c612eb68f2f779c8b
             args: ["vectors", "ls"]
             env:
               MEMINI_BACKEND: postgres
