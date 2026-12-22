@@ -30,6 +30,9 @@ spec:
                     - SystemCriticalPods
             - name: LowNodeUtilization
               args:
+                evictableNamespaces:
+                  exclude:
+                    - ai # Tolerates the Spark but prefers x86, so evicted pods land back where they were
                 metricsUtilization:
                   source: KubernetesMetrics
                 thresholds:
