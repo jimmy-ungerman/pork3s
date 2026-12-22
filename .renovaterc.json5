@@ -46,11 +46,14 @@
     // vchord-scratch image. The pin is tracked by its `# renovate:` annotation (home-operations/vchord)
     // instead; the preset's Cluster image tracking is untouched.
     {
-      description: "Disable stale vchord-scratch extraction for the kritika Database manifest",
+      description: "Disable stale vchord-scratch extraction for the kritika and memini Database manifests",
       matchManagers: ["custom.regex"],
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/tensorchord/vchord-scratch"],
-      matchFileNames: ["kubernetes/apps/kritika-system/kritika/database/database.yaml"],
+      matchFileNames: [
+        "kubernetes/apps/ai/memini/database/database.yaml",
+        "kubernetes/apps/kritika-system/kritika/database/database.yaml",
+      ],
       enabled: false,
     },
     {
