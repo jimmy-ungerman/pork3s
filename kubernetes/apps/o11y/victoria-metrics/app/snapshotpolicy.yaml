@@ -35,3 +35,40 @@ spec:
         cron: H 6 * * *
         jitter: 6h
   volumeSnapshotClassName: csi-ceph-blockpool
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kopiur.home-operations.com/snapshotpolicy_v1alpha1.json
+apiVersion: kopiur.home-operations.com/v1alpha1
+kind: SnapshotPolicy
+metadata:
+  name: vlsingle
+spec:
+  compression:
+    compressor: zstd
+  mover:
+    cache:
+      capacity: 5Gi
+      contentCacheSize: { percent: 50 }
+      metadataCacheSize: { percent: 12 }
+      mode: Persistent
+      storageClassName: miroir-slow-local
+    # Matches the victoria-logs pod, so the mover can read its files
+    securityContext:
+      runAsUser: 1000
+      runAsGroup: 2000
+  repository:
+    kind: ClusterRepository
+    name: ba-sing-se
+  retention:
+    keepLatest: 3
+    keepDaily: 7
+    keepWeekly: 4
+  sources:
+    - pvc:
+        name: server-volume-victoria-logs-0
+      sourcePathOverride: /pvc/vlsingle
+  verification:
+    quick:
+      schedule:
+        cron: H 6 * * *
+        jitter: 6h
+  volumeSnapshotClassName: csi-ceph-blockpool
