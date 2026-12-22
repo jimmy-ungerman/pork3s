@@ -1,0 +1,13 @@
+{
+  "domain": "protect_closeup",
+  "name": "Protect Close-up",
+  "codeowners": ["@jimmy-ungerman"],
+  "config_flow": true,
+  "dependencies": ["unifiprotect"],
+  "documentation": "https://github.com/jimmy-ungerman/pork3s/tree/main/kubernetes/apps/default/home-assistant",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

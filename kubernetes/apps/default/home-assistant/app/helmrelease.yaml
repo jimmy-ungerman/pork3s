@@ -112,5 +112,11 @@ spec:
         existingClaim: "{{ .Release.Name }}-media"
         globalMounts:
           - path: /media
+      protect-closeup:
+        type: configMap
+        name: home-assistant-protect-closeup
+        globalMounts:
+          - path: /config/custom_components/protect_closeup
+            readOnly: true
       tmp:
         type: emptyDir

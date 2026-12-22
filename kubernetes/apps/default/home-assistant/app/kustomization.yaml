@@ -6,3 +6,14 @@ resources:
   - ./externalsecret.yaml
   - ./pvc.yaml
   - ./helmrelease.yaml
+configMapGenerator:
+  - name: home-assistant-protect-closeup
+    files:
+      - ./resources/protect_closeup/__init__.py
+      - ./resources/protect_closeup/config_flow.py
+      - ./resources/protect_closeup/manifest.json
+      - ./resources/protect_closeup/services.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled

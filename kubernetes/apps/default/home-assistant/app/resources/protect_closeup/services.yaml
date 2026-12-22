@@ -1,0 +1,19 @@
+save:
+  name: Save close-up
+  description: Wait for the UniFi Protect close-up of a detection, enlarge it and save it. Returns the path.
+  fields:
+    event_id:
+      name: Event ID
+      description: The event_id attribute of a camera's smart detection event entity.
+      required: true
+      selector:
+        text:
+    timeout:
+      name: Timeout
+      description: How long to wait. Protect makes the close-up only after the detection ends.
+      default: 60
+      selector:
+        number:
+          min: 1
+          max: 300
+          unit_of_measurement: s
