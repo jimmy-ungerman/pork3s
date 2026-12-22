@@ -48,4 +48,4 @@ spec:
     type: victoriametrics-logs-datasource
     name: victoria-logs
     access: proxy
-    url: http://victoria-logs.o11y.svc.cluster.local:9428
+    url: http://vlsingle-victoria-metrics.o11y.svc.cluster.local:9428

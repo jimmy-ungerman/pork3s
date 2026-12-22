@@ -227,11 +227,46 @@ spec:
             kind: Restore
             name: vmsingle
         useStrictSecurity: true
-    # Logs stay on the standalone victoria-logs release (kubernetes/apps/o11y/victoria-logs)
     vlsingle:
-      enabled: false
+      enabled: true
+      route:
+        enabled: true
+        hostnames:
+          - vlogs.porkboi.io
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+      spec:
+        retentionMaxDiskSpaceUsageBytes: 45GiB
+        retentionPeriod: 1y
+        storage:
+          storageClassName: ceph-block
+          resources:
+            requests:
+              storage: 50Gi
+          dataSourceRef:
+            apiGroup: kopiur.home-operations.com
+            kind: Restore
+            name: vlsingle
+        useStrictSecurity: true
     vlagent:
-      enabled: false
+      enabled: true
+      spec:
+        k8sCollector:
+          decolorizeFields:
+            - _msg
+          streamFields:
+            - kubernetes.pod_name
+            - kubernetes.pod_namespace
+            - kubernetes.container_name
+            - kubernetes.pod_labels.app.kubernetes.io/name
+        remoteWriteSettings:
+          maxDiskUsagePerURL: 10GB
+        tolerations:
+          - key: ai
+            operator: Equal
+            value: "true"
+            effect: NoSchedule # Collect logs from the tainted Spark
     kubelet:
       vmScrape:
         spec:
