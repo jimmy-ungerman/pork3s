@@ -18,6 +18,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.plex
-    namespace: flux-system
+    name: plex
   targetNamespace: default

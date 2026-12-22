@@ -26,6 +26,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.basepaypro
-    namespace: flux-system
+    name: basepaypro
   targetNamespace: default

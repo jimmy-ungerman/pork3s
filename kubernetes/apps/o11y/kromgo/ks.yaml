@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: o11y.kromgo
-    namespace: flux-system
+    name: kromgo
   targetNamespace: o11y

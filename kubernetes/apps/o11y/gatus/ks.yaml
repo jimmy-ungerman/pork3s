@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: o11y.gatus
-    namespace: flux-system
+    name: gatus
   targetNamespace: o11y

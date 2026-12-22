@@ -18,7 +18,6 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: ai.tensorfold
-    namespace: flux-system
+    name: tensorfold
   targetNamespace: ai
   timeout: 70m # Must outlast the HelmRelease timeout (65m)

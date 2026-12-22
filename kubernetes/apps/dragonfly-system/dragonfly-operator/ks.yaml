@@ -15,6 +15,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: dragonfly-system.dragonfly-operator
-    namespace: flux-system
+    name: dragonfly-operator
   targetNamespace: dragonfly-system

@@ -17,6 +17,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.sonarr
-    namespace: flux-system
+    name: sonarr
   targetNamespace: default

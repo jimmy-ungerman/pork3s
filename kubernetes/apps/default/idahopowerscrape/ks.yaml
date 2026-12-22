@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.idahopowerscrape
-    namespace: flux-system
+    name: idahopowerscrape
   targetNamespace: default

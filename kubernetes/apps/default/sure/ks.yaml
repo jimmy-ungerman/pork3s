@@ -34,6 +34,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.sure
-    namespace: flux-system
+    name: sure
   targetNamespace: default

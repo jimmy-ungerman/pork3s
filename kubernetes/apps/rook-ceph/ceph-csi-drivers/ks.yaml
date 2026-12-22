@@ -19,6 +19,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: rook-ceph.ceph-csi-drivers
-    namespace: flux-system
+    name: ceph-csi-drivers
   targetNamespace: rook-ceph

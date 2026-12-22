@@ -16,6 +16,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.psu-parlay
-    namespace: flux-system
+    name: psu-parlay
   targetNamespace: default
