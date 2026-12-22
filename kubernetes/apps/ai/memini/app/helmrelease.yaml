@@ -28,7 +28,7 @@ spec:
             env:
               MEMINI_EMBED_BASE_URL: http://embeddings-qwen3.ai.svc.cluster.local:8080/v1
               MEMINI_EMBED_MODEL: Qwen/Qwen3-Embedding-0.6B
-              # Qwen3 expects an instruction on searches, and stored memories without one
+              # Added to searches only; stored memories are embedded as is, the pairing Qwen3 is trained for
               MEMINI_EMBED_QUERY_PREFIX: "Instruct: Given a user query, retrieve relevant memories that answer it\nQuery:"
               # Re-embed at startup when the model changes, and keep the old vectors so switching back is quick
               MEMINI_REEMBED_ON_MODEL_CHANGE: "true"
