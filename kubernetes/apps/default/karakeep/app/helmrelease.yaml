@@ -94,6 +94,33 @@ spec:
               - --hide-scrollbars
               - --disable-blink-features=AutomationControlled
               - --window-size=1440,900
+              - --disable-webgl # The entrypoint enables software WebGL, which is unsafe for untrusted pages
+            # Port 9222 is a socat forwarder, so an HTTP check covers both it and Chrome
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec: &chromeProbe
+                  httpGet:
+                    path: /json/version
+                    port: &chromePort 9222
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec: *chromeProbe
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /json/version
+                    port: *chromePort
+                  periodSeconds: 5
+                  timeoutSeconds: 5
+                  failureThreshold: 12
             securityContext:
               allowPrivilegeEscalation: false
               capabilities: { drop: ["ALL"] }
@@ -153,7 +180,7 @@ spec:
         controller: chrome
         ports:
           http:
-            port: 9222
+            port: *chromePort
       meilisearch:
         controller: meilisearch
         ports:
