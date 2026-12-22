@@ -14,4 +14,7 @@ configMapGenerator:
       - export.py=./resources/export.py
       - load.sql=./resources/load.sql
 generatorOptions:
+  annotations:
+    # Flux would turn the $$ quoting in load.sql into a single $
+    kustomize.toolkit.fluxcd.io/substitute: disabled
   disableNameSuffixHash: true
