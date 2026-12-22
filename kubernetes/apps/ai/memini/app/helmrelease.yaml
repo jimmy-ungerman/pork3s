@@ -14,6 +14,7 @@ spec:
   dependsOn:
     - name: embeddings
   interval: 1h
+  timeout: 40m # Outlasts the startup probe while a model change re-embeds the store
   values:
     controllers:
       main:
@@ -27,6 +28,9 @@ spec:
             env:
               MEMINI_EMBED_BASE_URL: http://embeddings.ai.svc.cluster.local:8080/v1
               MEMINI_EMBED_MODEL: BAAI/bge-m3
+              # Re-embed at startup when the model changes, and keep the old vectors so switching back is quick
+              MEMINI_REEMBED_ON_MODEL_CHANGE: "true"
+              MEMINI_EMBED_KEEP_RETIRED: "true"
               # Wrong-width responses are rejected; changing this on an existing store needs export/import into a fresh one
               MEMINI_EMBED_DIMS: "1024"
               # TEI accepts 32 inputs per request by default
@@ -39,6 +43,18 @@ spec:
                     name: memini-api-keys
                     key: api-key
               MEMINI_API_KEYS_FILE: /etc/memini/api-keys.yaml
+            probes:
+              # memini answers no probe until a model change has re-embedded every memory, and the
+              # chart's liveness probe alone would kill it after about 50 seconds
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthz
+                    port: 8080
+                  periodSeconds: 10
+                  failureThreshold: 180
             resources:
               requests:
                 cpu: 10m

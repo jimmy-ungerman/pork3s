@@ -58,6 +58,10 @@ spec:
       namespace: ai
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
+      name: embeddings-qwen3
+      namespace: ai
+    - apiVersion: helm.toolkit.fluxcd.io/v2
+      kind: HelmRelease
       name: memini
       namespace: ai
   interval: 1h

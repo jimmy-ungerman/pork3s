@@ -1,0 +1,140 @@
+---
+# yaml-language-server: $schema=https://raw.githubusercontent.com/bjw-s-labs/helm-charts/main/charts/other/app-template/schemas/helmrelease-helm-v2.schema.json
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: embeddings-qwen3
+spec:
+  chart:
+    kind: OCIRepository
+    spec:
+      url: oci://ghcr.io/bjw-s-labs/helm/app-template
+      ref:
+        tag: 5.4.0
+  interval: 1h
+  timeout: 15m # Every pod start downloads the model (640 MB)
+  values:
+    defaultPodOptions:
+      # Keep off the Spark: its memory is budgeted for TensorFold
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: embeddings-qwen3
+
+    controllers:
+      embeddings-qwen3:
+        forceRename: embeddings-qwen3
+        # Two pods, so a node reboot or an update never leaves memini without embeddings
+        replicas: 2
+        strategy: RollingUpdate
+        rollingUpdate:
+          surge: 1
+          unavailable: 0
+        initContainers:
+          model:
+            image: &image
+              repository: ghcr.io/ggml-org/llama.cpp
+              tag: server-b13597@sha256:717b514ae769fce39288dcc6eec8f19314d19e8339020881beae7fce03e6928e
+            command:
+              - /bin/sh
+              - -ec
+              - |
+                curl -fsSL --retry 5 -o /models/model.gguf "$MODEL_URL"
+                echo "$MODEL_SHA256  /models/model.gguf" | sha256sum -c -
+            env:
+              # Qwen's own 8-bit weights. New weights need a re-embed: change MEMINI_EMBED_MODEL too
+              MODEL_URL: https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf
+              MODEL_SHA256: 06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439
+            resources:
+              requests:
+                cpu: 10m
+              limits:
+                memory: 256Mi
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
+        containers:
+          app:
+            image: *image
+            args:
+              - --model
+              - /models/model.gguf
+              - --embedding
+              - --pooling
+              - last # What Qwen3-Embedding is trained for
+              - --ctx-size
+              - "16384" # Shared by the slots: 8192 tokens each, like text-embedding-3-small
+              - --parallel
+              - "2" # A search does not have to wait behind a background embed
+              - --batch-size
+              - "8192"
+              - --ubatch-size
+              - "8192" # An input must fit in one physical batch or the request fails
+              - --threads
+              - "4"
+              - --host
+              - 0.0.0.0
+              - --port
+              - "8080"
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: &port 8080
+                  periodSeconds: 5
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: *port
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+            resources:
+              requests:
+                cpu: "1"
+                memory: 1Gi
+              limits:
+                memory: 4Gi
+            securityContext: *securityContext
+
+    service:
+      app:
+        forceRename: embeddings-qwen3
+        controller: embeddings-qwen3
+        primary: true
+        ports:
+          http:
+            port: *port
+
+    persistence:
+      models:
+        type: emptyDir
+        sizeLimit: 2Gi
+      tmp:
+        type: emptyDir
