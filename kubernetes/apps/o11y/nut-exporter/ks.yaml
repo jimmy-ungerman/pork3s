@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: o11y.nut-exporter
-    namespace: flux-system
+    name: nut-exporter
   targetNamespace: o11y

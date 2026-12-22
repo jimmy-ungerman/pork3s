@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: kube-system.ocharted
-    namespace: flux-system
+    name: ocharted
   targetNamespace: kube-system

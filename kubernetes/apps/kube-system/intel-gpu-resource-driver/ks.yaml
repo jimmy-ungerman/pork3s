@@ -15,6 +15,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: kube-system.intel-gpu-resource-driver
-    namespace: flux-system
+    name: intel-gpu-resource-driver
   targetNamespace: kube-system

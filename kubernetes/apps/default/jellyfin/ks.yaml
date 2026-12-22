@@ -18,6 +18,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.jellyfin
-    namespace: flux-system
+    name: jellyfin
   targetNamespace: default

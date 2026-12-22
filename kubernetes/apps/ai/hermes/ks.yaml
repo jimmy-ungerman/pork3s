@@ -22,6 +22,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: ai.hermes
-    namespace: flux-system
+    name: hermes
   targetNamespace: ai

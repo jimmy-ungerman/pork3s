@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: o11y.blackbox-exporter
-    namespace: flux-system
+    name: blackbox-exporter
   targetNamespace: o11y

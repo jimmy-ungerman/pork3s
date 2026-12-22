@@ -10,8 +10,7 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: rook-ceph.rook-ceph
-    namespace: flux-system
+    name: rook-ceph
   targetNamespace: rook-ceph
   wait: true
 ---
@@ -43,6 +42,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: rook-ceph.rook-ceph
-    namespace: flux-system
+    name: rook-ceph
   targetNamespace: rook-ceph

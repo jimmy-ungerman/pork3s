@@ -12,6 +12,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: o11y.talos-logs-relay
-    namespace: flux-system
+    name: talos-logs-relay
   targetNamespace: o11y

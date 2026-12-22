@@ -26,6 +26,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.bookboss
-    namespace: flux-system
+    name: bookboss
   targetNamespace: default

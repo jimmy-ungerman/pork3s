@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.cleanrr
-    namespace: flux-system
+    name: cleanrr
   targetNamespace: default

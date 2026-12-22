@@ -15,6 +15,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: ai.whisper
-    namespace: flux-system
+    name: whisper
   targetNamespace: ai

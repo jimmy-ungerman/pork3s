@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: ai.unifi-mcp
-    namespace: flux-system
+    name: unifi-mcp
   targetNamespace: ai

@@ -38,6 +38,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: ai.litellm
-    namespace: flux-system
+    name: litellm
   targetNamespace: ai

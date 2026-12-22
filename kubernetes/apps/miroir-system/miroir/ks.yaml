@@ -13,8 +13,7 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: miroir-system.miroir
-    namespace: flux-system
+    name: miroir
   targetNamespace: miroir-system
   wait: true
 ---
@@ -34,7 +33,6 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: miroir-system.miroir
-    namespace: flux-system
+    name: miroir
   targetNamespace: miroir-system
   wait: true

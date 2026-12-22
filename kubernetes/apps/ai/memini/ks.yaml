@@ -26,6 +26,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: ai.memini
-    namespace: flux-system
+    name: memini
   targetNamespace: ai

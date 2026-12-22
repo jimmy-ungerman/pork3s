@@ -19,8 +19,7 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: agentgateway-system.agentgateway
-    namespace: flux-system
+    name: agentgateway
   targetNamespace: agentgateway-system
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/kustomize.toolkit.fluxcd.io/kustomization_v1.json
@@ -38,6 +37,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: agentgateway-system.agentgateway
-    namespace: flux-system
+    name: agentgateway
   targetNamespace: agentgateway-system

@@ -17,6 +17,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.seerr
-    namespace: flux-system
+    name: seerr
   targetNamespace: default

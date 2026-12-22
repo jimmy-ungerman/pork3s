@@ -16,6 +16,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.shelfmark
-    namespace: flux-system
+    name: shelfmark
   targetNamespace: default

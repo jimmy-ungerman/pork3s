@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: o11y.prometheus-adapter
-    namespace: flux-system
+    name: prometheus-adapter
   targetNamespace: o11y

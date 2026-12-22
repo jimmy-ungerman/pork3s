@@ -16,6 +16,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.big10survivor
-    namespace: flux-system
+    name: big10survivor
   targetNamespace: default

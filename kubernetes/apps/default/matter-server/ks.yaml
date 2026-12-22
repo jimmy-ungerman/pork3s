@@ -18,6 +18,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: default.matter-server
-    namespace: flux-system
+    name: matter-server
   targetNamespace: default

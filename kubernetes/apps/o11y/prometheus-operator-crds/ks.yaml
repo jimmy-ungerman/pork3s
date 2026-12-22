@@ -10,6 +10,5 @@ spec:
   prune: true
   sourceRef:
     kind: ExternalArtifact
-    name: o11y.prometheus-operator-crds
-    namespace: flux-system
+    name: prometheus-operator-crds
   targetNamespace: o11y
