@@ -52,11 +52,17 @@ spec:
               NEXTAUTH_URL: https://karakeep.porkboi.io
               DISABLE_NEW_RELEASE_CHECK: true
               COREPACK_INTEGRITY_KEYS: 0
+              # s6 refuses to start as non-root on the root-owned /run emptyDir without this
+              S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES: "1"
             probes:
               liveness:
                 enabled: true
               readiness:
                 enabled: true
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 10m
@@ -123,6 +129,7 @@ spec:
                   failureThreshold: 12
             securityContext:
               allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
               capabilities: { drop: ["ALL"] }
             resources:
               requests:
@@ -149,6 +156,10 @@ spec:
                   secretKeyRef:
                     name: karakeep-secret
                     key: meilisearch_master_key
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
             resources:
               requests:
                 cpu: 10m
@@ -199,3 +210,13 @@ spec:
           - backendRefs:
               - identifier: app
                 port: *httpPort
+
+    persistence:
+      run:
+        type: emptyDir
+        advancedMounts:
+          karakeep:
+            app:
+              - path: /run
+      tmp:
+        type: emptyDir
