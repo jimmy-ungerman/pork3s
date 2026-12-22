@@ -31,6 +31,7 @@ spec:
       memory: 512Mi
     limits:
       memory: 2Gi
+  resourcesUpdateStrategy: inPlace
   # Rebuilds from the backup when the cluster is recreated. A brand new app has no backup yet, so add
   # ../../../../components/cnpg/initdb to its Kustomization until the first base backup exists.
   bootstrap:
