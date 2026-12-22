@@ -5,15 +5,15 @@ kind: HelmRelease
 metadata:
   name: plex
 spec:
-  interval: 1h
-  # Room for a large volume to restore before Helm rolls back
-  timeout: 30m
   chart:
     kind: OCIRepository
     spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
         tag: 5.4.0
+  interval: 1h
+  # Room for a large volume to restore before Helm rolls back
+  timeout: 30m
   values:
     controllers:
       plex:

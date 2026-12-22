@@ -5,13 +5,13 @@ kind: HelmRelease
 metadata:
   name: matter-server
 spec:
-  interval: 1h
   chart:
     kind: OCIRepository
     spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
         tag: 5.4.0
+  interval: 1h
   timeout: 20m # Startup probe allows 15 min for data migrations, plus scheduling and volume setup
 
   values:
