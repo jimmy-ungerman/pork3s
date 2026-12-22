@@ -47,15 +47,9 @@ kind: Kustomization
 metadata:
   name: memini
 spec:
-  components:
-    - ../../../../components/kopiur/statefulset
   dependsOn:
     - name: memini-database
   healthChecks:
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      name: embeddings
-      namespace: ai
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
       name: embeddings-qwen3
@@ -66,11 +60,6 @@ spec:
       namespace: ai
   interval: 1h
   path: ./kubernetes/apps/ai/memini/app
-  postBuild:
-    substitute:
-      APP: memini
-      KOPIUR_PUID: "65532" # memini runs as 65532; the mover must read its files
-      KOPIUR_PGID: "65532"
   prune: true
   sourceRef:
     kind: ExternalArtifact
