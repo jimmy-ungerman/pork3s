@@ -51,6 +51,8 @@ metadata:
 spec:
   components:
     - ../../../../components/kopiur/statefulset
+  dependsOn:
+    - name: memini-database
   healthChecks:
     - apiVersion: helm.toolkit.fluxcd.io/v2
       kind: HelmRelease
