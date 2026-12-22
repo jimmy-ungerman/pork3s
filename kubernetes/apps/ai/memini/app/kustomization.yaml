@@ -8,3 +8,10 @@ resources:
   - ./externalsecret.yaml
   - ./grafanadashboard.yaml
   - ./helmrelease.yaml
+configMapGenerator:
+  - name: memini-import
+    files:
+      - export.py=./resources/export.py
+      - load.sql=./resources/load.sql
+generatorOptions:
+  disableNameSuffixHash: true
