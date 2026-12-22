@@ -27,20 +27,20 @@ spec:
               repository: ghcr.io/eleboucher/memini
             env:
               MEMINI_BACKEND: postgres
-              MEMINI_POSTGRES_DSN: &dsn
+              MEMINI_POSTGRES_DSN:
                 valueFrom:
                   secretKeyRef:
                     name: memini-postgres-app
                     key: uri
               MEMINI_EMBED_BASE_URL: http://embeddings-qwen3.ai.svc.cluster.local:8080/v1
-              MEMINI_EMBED_MODEL: &model Qwen/Qwen3-Embedding-0.6B
+              MEMINI_EMBED_MODEL: Qwen/Qwen3-Embedding-0.6B
               # Added to searches only; stored memories are embedded as is, the pairing Qwen3 is trained for
               MEMINI_EMBED_QUERY_PREFIX: "Instruct: Given a user query, retrieve relevant memories that answer it\nQuery:"
               # Re-embed at startup when the model changes, and keep the old vectors so switching back is quick
               MEMINI_REEMBED_ON_MODEL_CHANGE: "true"
               MEMINI_EMBED_KEEP_RETIRED: "true"
               # Wrong-width responses are rejected; changing this on an existing store needs export/import into a fresh one
-              MEMINI_EMBED_DIMS: &dims "1024"
+              MEMINI_EMBED_DIMS: "1024"
               # One memory per request, so background work holds one server slot and searches get the other
               MEMINI_EMBED_MAX_BATCH: "1"
               # A CPU model can exceed the 2s default under a burst; past it recall silently drops to keyword-only
@@ -69,71 +69,6 @@ spec:
                 memory: 64Mi
               limits:
                 memory: 512Mi
-        # One-time copy of the SQLite store, before memini serves from Postgres. A failed step keeps
-        # memini down instead of starting it empty; once imported, a restart skips the load.
-        initContainers:
-          # Any command that opens the store creates the Postgres schema
-          schema:
-            image:
-              repository: ghcr.io/eleboucher/memini
-              tag: 0.7.48@sha256:4722dc3ea54c2358ad933aa6b02855a00e9d62d9f534f54be38aaa0f418e8c88
-            args: ["vectors", "ls"]
-            env:
-              MEMINI_BACKEND: postgres
-              MEMINI_POSTGRES_DSN: *dsn
-              MEMINI_EMBED_DIMS: *dims
-            resources: &resources
-              requests:
-                cpu: 10m
-                memory: 64Mi
-              limits:
-                memory: 512Mi
-            securityContext: &hardened
-              allowPrivilegeEscalation: false
-              readOnlyRootFilesystem: true
-              capabilities:
-                drop:
-                  - ALL
-          export:
-            dependsOn: schema
-            image:
-              repository: docker.io/library/python
-              tag: 3.14-alpine@sha256:9d944bbbe74e157fd2489f44c5217fdf29c5edde90a11f1a99626570ae0ce193
-            command: ["python3", "-I", "/import/export.py"]
-            env:
-              MEMINI_EMBED_MODEL: *model
-              MEMINI_EMBED_DIMS: *dims
-            resources: *resources
-            securityContext: *hardened
-          load:
-            dependsOn: export
-            image:
-              repository: ghcr.io/cloudnative-pg/postgresql
-              tag: 19.0-standard-trixie@sha256:1bc76135bc5d85412cac6b921aa18999a65fc95ffb5e7232b4c60046c94f52ff
-            command: ["psql", "-X", "-f", "/import/load.sql"]
-            env:
-              PGHOST:
-                valueFrom:
-                  secretKeyRef:
-                    name: memini-postgres-app
-                    key: host
-              PGDATABASE:
-                valueFrom:
-                  secretKeyRef:
-                    name: memini-postgres-app
-                    key: dbname
-              PGUSER:
-                valueFrom:
-                  secretKeyRef:
-                    name: memini-postgres-app
-                    key: user
-              PGPASSWORD:
-                valueFrom:
-                  secretKeyRef:
-                    name: memini-postgres-app
-                    key: password
-            resources: *resources
-            securityContext: *hardened
         statefulset:
           podManagementPolicy: Parallel
           volumeClaimTemplates:
@@ -158,25 +93,6 @@ spec:
         type: emptyDir
         globalMounts:
           - path: /tmp
-      import:
-        type: configMap
-        name: memini-import
-        advancedMounts:
-          main:
-            export:
-              - path: /import
-                readOnly: true
-            load:
-              - path: /import
-                readOnly: true
-      import-work:
-        type: emptyDir
-        advancedMounts:
-          main:
-            export:
-              - path: /work
-            load:
-              - path: /work
 
     # The UI shell on port 8081 contains no credentials. The browser signs in
     # against the same-origin API and stores the API key, so keep this hostname internal.

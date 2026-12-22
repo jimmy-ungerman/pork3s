@@ -7,8 +7,6 @@ metadata:
 spec:
   components:
     - ../../../../components/cnpg
-    # First deploy only: remove once the first base backup exists
-    - ../../../../components/cnpg/initdb
     - ../../../../components/cnpg/vchord
   dependsOn:
     - name: cloudnative-pg-catalog
