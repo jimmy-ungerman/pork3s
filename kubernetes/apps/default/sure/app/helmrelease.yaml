@@ -81,9 +81,7 @@ spec:
               SELF_HOSTED: "true"
             securityContext: &securityContext
               allowPrivilegeEscalation: false
-              capabilities:
-                drop:
-                  - ALL
+              capabilities: { drop: ["ALL"] }
         containers:
           app:
             image: *image

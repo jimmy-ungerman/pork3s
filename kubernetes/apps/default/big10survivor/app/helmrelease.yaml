@@ -9,13 +9,13 @@ metadata:
 # 1.18 only adds to the database (users.token_version, voided_picks, indexes). 1.16.8 was
 # checked running against a database 1.18.10 had migrated, so a rollback to it is safe.
 spec:
-  interval: 1h
   chart:
     kind: OCIRepository
     spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
         tag: 5.4.0
+  interval: 1h
   values:
     controllers:
       big10survivor:

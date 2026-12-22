@@ -5,13 +5,13 @@ kind: HelmRelease
 metadata:
   name: unifi-protect-mcp
 spec:
-  interval: 1h
   chart:
     kind: OCIRepository
     spec:
       url: oci://ghcr.io/bjw-s-labs/helm/app-template
       ref:
         tag: 5.4.0
+  interval: 1h
 
   values:
     controllers:
