@@ -19,5 +19,4 @@ spec:
   policyRef:
     name: vlsingle
   schedule:
-    runOnCreate: true
     cron: H 2 * * *

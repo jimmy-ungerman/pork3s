@@ -115,7 +115,7 @@ spec:
           - name: http
             alias: victorialogs
             match: talos
-            host: victoria-logs.o11y.svc.cluster.local
+            host: vlsingle-victoria-metrics.o11y.svc.cluster.local
             port: 9428
             uri: /insert/jsonline?_msg_field=msg,content&_time_field=talos-time&_stream_fields=node,talos-service,facility
             format: json_lines
