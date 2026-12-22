@@ -35,3 +35,9 @@ spec:
         cpu: 10m
       limits:
         memory: 512Mi
+    # Lets an update free a node for the new pod when only two are available
+    updateStrategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxSurge: 1
+        maxUnavailable: 1
