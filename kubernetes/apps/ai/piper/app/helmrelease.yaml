@@ -84,6 +84,11 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 1Gi
+            # Stays root: the model cache on each node is a root-owned hostPath, which fsGroup can't change
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities: { drop: ["ALL"] }
 
     service:
       app:
@@ -101,3 +106,5 @@ spec:
         hostPathType: DirectoryOrCreate
         globalMounts:
           - path: /data
+      tmp:
+        type: emptyDir
