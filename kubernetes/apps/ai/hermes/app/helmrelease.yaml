@@ -26,7 +26,7 @@ spec:
           volume-owner:
             image: &image
               repository: docker.io/nousresearch/hermes-agent
-              tag: v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+              tag: v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
             command: ["chown", "10000:10000", "/opt/data"]
             resources:
               requests:
