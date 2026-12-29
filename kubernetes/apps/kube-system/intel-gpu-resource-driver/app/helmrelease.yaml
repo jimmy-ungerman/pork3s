@@ -10,8 +10,27 @@ spec:
     spec:
       url: oci://ghcr.io/intel/intel-gpu-resource-driver-chart
       ref:
-        tag: 0.12.1
+        tag: 0.13.0
   interval: 1h
+  postRenderers:
+    - kustomize:
+        patches:
+          # The chart grants cluster-wide Pod reads for OTLP claim metrics even when they are off (the default).
+          # The test op fails the upgrade if the rules are ever reordered, so the wrong one is never removed.
+          - target:
+              group: rbac.authorization.k8s.io
+              version: v1
+              kind: ClusterRole
+              name: intel-gpu-resource-driver-role
+            patch: |-
+              - op: test
+                path: /rules/1
+                value:
+                  apiGroups: [""]
+                  resources: ["pods"]
+                  verbs: ["list", "watch"]
+              - op: remove
+                path: /rules/1
   values:
     cdi:
       staticPath: /run/cdi
