@@ -18,3 +18,8 @@ spec:
         cpu: 10m
       limits:
         memory: 512Mi
+    # The chart tolerates every taint by default since 0.1.3. Keep Multus off the ai-tainted
+    # node (iroh), where nothing uses it and it would take over the host's CNI config.
+    tolerations:
+      - key: CriticalAddonsOnly
+        operator: Exists
